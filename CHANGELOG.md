@@ -4,6 +4,25 @@ All notable changes to the Epsimo CLI are documented here.
 
 ---
 
+## [0.3.5] — 2026-12-04
+
+### Changed
+- The npm package no longer ships developer test scripts (`test_sdk.py`, `verify_skill.py`, `skills/epsimo-agents/scripts/test_*.py`, `skills/epsimo-agents/scripts/verify_skill.py`) or Python bytecode caches.
+- `epsimo --version` reports the package version.
+
+### Fixed
+- SKILL.md no longer says the npm package is 0.3.3 with the old API host and token-file mode.
+
+---
+
+## [0.3.4] — 2026-12-04
+
+### Fixed
+- `~/.epsimo_token` is written with mode 600, and an existing token file is tightened to 600 when read.
+- The default API host is `https://backend2.epsimoagents.com`.
+
+---
+
 ## [0.3.3] — 2026-04-27
 
 ### Added

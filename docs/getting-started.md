@@ -40,7 +40,7 @@ Verify the installation:
 
 ```bash
 epsimo --version
-# epsimo 0.3.3
+# epsimo 0.3.5
 ```
 
 ---

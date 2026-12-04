@@ -559,7 +559,7 @@ def main():
 
 docs: https://github.com/epsimoai/epsimo-agents"""
     )
-    parser.add_argument("--version", action="version", version="epsimo 0.3.3")
+    parser.add_argument("--version", action="version", version="epsimo 0.3.5")
     subparsers = parser.add_subparsers(dest="command", help="Command to run")
 
     # epsimo init

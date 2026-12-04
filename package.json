@@ -1,6 +1,6 @@
 {
     "name": "epsimo-cli",
-    "version": "0.3.4",
+    "version": "0.3.5",
     "description": "Epsimo CLI - TUI dashboard, smart CLI, AI agents, projects, threads, Virtual Database, and deployments from the terminal.",
     "bin": {
         "epsimo": "bin/epsimo.js"
@@ -36,13 +36,14 @@
         "README.md",
         "LICENSE",
         "bin/",
-        "verify_skill.py",
-        "test_sdk.py",
         "epsimo/",
-        "!epsimo/**/__pycache__",
         "docs/",
         "requirements.txt",
         "skills/",
+        "!**/__pycache__",
+        "!**/*.pyc",
+        "!skills/**/scripts/test_*.py",
+        "!skills/**/scripts/verify_skill.py",
         "install.sh",
         "install.ps1",
         "pyproject.toml"
