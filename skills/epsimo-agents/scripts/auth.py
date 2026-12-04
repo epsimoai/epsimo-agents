@@ -13,6 +13,15 @@ from pathlib import Path
 API_BASE_URL = os.environ.get("EPSIMO_API_URL", "https://backend2.epsimoagents.com")
 TOKEN_FILE = Path.home() / ".epsimo_token"
 
+
+def _write_token_file(data):
+    """Write the login response to TOKEN_FILE, readable only by the current user (mode 600)."""
+    fd = os.open(TOKEN_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    # os.open's mode only applies to a new file; tighten an existing one too.
+    os.chmod(TOKEN_FILE, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        json.dump(data, f)
+
 def get_token():
     """Retrieve a valid JWT token, refreshing if necessary."""
     
@@ -99,7 +108,6 @@ def perform_login(email, password, attempt_signup_on_fail=False):
         
         data = response.json()
         
-        # DEBUG: Print keys if structure is unexpected
         token = data.get('access_token')
         
         if not token:
@@ -109,13 +117,11 @@ def perform_login(email, password, attempt_signup_on_fail=False):
              token = data.get('jwt_token')
              
         if not token:
-            print(f"⚠️ Debug: Full response data keys: {list(data.keys())}")
-            print(f"⚠️ Debug: Full response data: {data}")
+            print(f"⚠️ Login response has no token field (keys: {list(data.keys())})")
             raise ValueError("Failed to obtain access token from login response.")
 
         # Save token
-        with open(TOKEN_FILE, 'w') as f:
-            json.dump(data, f)
+        _write_token_file(data)
             
         print(f"✅ Successfully logged in as {email}")
         return token
@@ -189,7 +195,7 @@ if __name__ == "__main__":
         # Default behavior: test token retrieval
         try:
             token = get_token()
-            print(f"Token: {token[:10]}...") 
+            print("Token found." if token else "No token found. Run: auth.py login")
         except Exception as e:
             print(f"Error: {e}")
             sys.exit(1)

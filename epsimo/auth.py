@@ -14,6 +14,15 @@ API_BASE_URL = os.environ.get("EPSIMO_API_URL", "https://backend2.epsimoagents.c
 TOKEN_FILE = Path.home() / ".epsimo_token"
 
 
+def _write_token_file(data):
+    """Write the login response to TOKEN_FILE, readable only by the current user (mode 600)."""
+    fd = os.open(TOKEN_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    # os.open's mode only applies to a new file; tighten an existing one too.
+    os.chmod(TOKEN_FILE, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        json.dump(data, f)
+
+
 def _is_token_expired(token):
     """Check if a JWT token is expired."""
     try:
@@ -150,10 +159,7 @@ def perform_login(email, password, attempt_signup_on_fail=False):
             raise ValueError("Failed to obtain access token from login response.")
 
         # Save token
-        TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
-        
-        with open(TOKEN_FILE, 'w') as f:
-            json.dump(data, f)
+        _write_token_file(data)
             
         print(f"✅ Successfully logged in as {email}")
         return token

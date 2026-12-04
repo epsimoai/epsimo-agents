@@ -8,6 +8,18 @@ from .resources.files import Files
 from .resources.credits import Credits
 from .resources.db import Database
 
+_SECRET_KEYS = {"access_token", "token", "jwt_token", "refresh_token"}
+
+
+def _redact(value):
+    """Replace token fields in an API error body before printing it."""
+    if isinstance(value, dict):
+        return {k: ("[redacted]" if k in _SECRET_KEYS else _redact(v)) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_redact(v) for v in value]
+    return value
+
+
 class EpsimoClient:
     def __init__(self, api_key=None, base_url=None):
         self.api_key = api_key or os.environ.get("EPSIMO_API_KEY") or get_token()
@@ -33,7 +45,7 @@ class EpsimoClient:
         if not response.ok:
             try:
                 import json
-                print(f"❌ API Error ({response.status_code}): {json.dumps(response.json(), indent=2)}")
+                print(f"❌ API Error ({response.status_code}): {json.dumps(_redact(response.json()), indent=2)}")
             except Exception:
                 print(f"❌ API Error ({response.status_code}): {response.text}")
             response.raise_for_status()
