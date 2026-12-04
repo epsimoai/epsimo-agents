@@ -6,7 +6,8 @@ import requests
 import json
 from auth import get_token, get_project_token, API_BASE_URL
 
-def create_assistant(project_id, name, instructions, model, tools=None):
+def create_assistant(project_id, name, instructions, model, tools=None, public=False):
+    """Create an assistant. It is private unless public=True (the --public flag)."""
     token = get_token()
     
     # Get project specific token
@@ -68,7 +69,7 @@ def create_assistant(project_id, name, instructions, model, tools=None):
         "config": {
             "configurable": configurable
         },
-        "public": True 
+        "public": bool(public)
     }
     
     response = requests.post(f"{API_BASE_URL}/assistants/", headers=headers, json=payload)
@@ -120,7 +121,7 @@ def update_assistant(project_id, assistant_id, name=None, instructions=None, mod
     payload = {
         "name": name if name else existing_data.get("name"),
         "config": config,
-        "public": existing_data.get("public", True)
+        "public": existing_data.get("public", False)
     }
     
     response = requests.put(f"{API_BASE_URL}/assistants/{assistant_id}", headers=headers, json=payload)
@@ -142,6 +143,7 @@ def main():
     create_parser.add_argument("--instructions", required=True, help="System instructions")
     create_parser.add_argument("--model", default="gpt-4o", help="Model name (default: gpt-4o)")
     create_parser.add_argument("--tools", nargs="*", help="List of tools to enable (e.g. Retrieval DuckDuckGo)")
+    create_parser.add_argument("--public", action="store_true", help="Make the assistant public (default: private). Use only when the user asks for it.")
 
     # Update
     update_parser = subparsers.add_parser("update", help="Update an existing assistant")
@@ -157,7 +159,7 @@ def main():
     if args.command == "list":
         list_assistants(args.project_id)
     elif args.command == "create":
-        create_assistant(args.project_id, args.name, args.instructions, args.model, tools=args.tools)
+        create_assistant(args.project_id, args.name, args.instructions, args.model, tools=args.tools, public=args.public)
     elif args.command == "update":
         update_assistant(args.project_id, args.assistant_id, args.name, args.instructions, args.model, tools=args.tools)
 

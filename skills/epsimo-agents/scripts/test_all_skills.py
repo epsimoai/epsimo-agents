@@ -132,7 +132,7 @@ class SkillTester:
             "config": {
                 "configurable": configurable
             },
-            "public": True
+            "public": False
         }
         
         try:

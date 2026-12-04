@@ -407,6 +407,9 @@ client.projects.delete(project_id="proj_abc123")
 
 ### Assistants
 
+New assistants are **private**. Make one public only when the user asks for it explicitly: pass `public=True` to `client.assistants.create(...)`, or `--public` to `python3 scripts/assistant.py create`. A public assistant exposes its instructions and tools to anyone with its link.
+
+
 ```python
 # List assistants in a project
 assistants = client.assistants.list(project_id="proj_abc123")
