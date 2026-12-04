@@ -11,10 +11,10 @@ The Epsimo Agent Framework provides a unified **CLI**, **Python SDK**, and **Rea
 - 🔌 Extensible tool library (web search, retrieval, task management)
 - ⚡ One-command project scaffolding with Next.js
 
-**API Base URL:** `https://backend.epsimoagents.com`
-**Web App:** [chat2.epsimoagents.com](https://chat2.epsimoagents.com)
+**API Base URL:** `https://backend2.epsimoagents.com`
+**Web App:** [chat2.epsimoagents.com](https://chat2.epsimoagents.com/login)
 
-This repository holds the `epsimo-agents` agent skill (in [`skills/epsimo-agents/`](skills/epsimo-agents/SKILL.md)) and the source of the `epsimo` CLI, Python SDK and React UI Kit for [EpsimoAgents](https://chat2.epsimoagents.com). It is maintained by Epsimo AI.
+This repository holds the `epsimo-agents` agent skill (in [`skills/epsimo-agents/`](skills/epsimo-agents/SKILL.md)) and the source of the `epsimo` CLI, Python SDK and React UI Kit for [EpsimoAgents](https://chat2.epsimoagents.com/login). It is maintained by Epsimo AI.
 
 ## Install the agent skill
 
@@ -24,17 +24,61 @@ npx skills add epsimoai/epsimo-agents
 
 The `skills` CLI needs Node.js 22.20 or later. The skill runs the `epsimo` command, which needs Python 3.8 or later. Install the command with one of the options under [Installation](#-installation): the one-line installer, the `epsimo-cli` npm package, or from source.
 
-Supported agent tools:
+### Claude Code
 
-| Agent tool | Command | Project path | Global path (with `-g`) |
-| --- | --- | --- | --- |
-| Claude Code | `npx skills add epsimoai/epsimo-agents -a claude-code` | `.claude/skills/epsimo-agents/` | `~/.claude/skills/epsimo-agents/` |
-| OpenAI Codex CLI | `npx skills add epsimoai/epsimo-agents -a codex` | `.agents/skills/epsimo-agents/` | `~/.agents/skills/epsimo-agents/` |
-| Cursor | `npx skills add epsimoai/epsimo-agents -a cursor` | `.agents/skills/epsimo-agents/` | `~/.cursor/skills/epsimo-agents/` |
-| Kiro (IDE and CLI) | `npx skills add epsimoai/epsimo-agents -a kiro-cli` | `.kiro/skills/epsimo-agents/` | `~/.kiro/skills/epsimo-agents/` |
-| Other tools | `npx skills add epsimoai/epsimo-agents`, then pick the tool | per tool | per tool |
+Install it as a plugin from the [Epsimo AI marketplace](https://github.com/epsimoai/marketplace). In a Claude Code session:
 
-In the Kiro IDE you can also import the skill from GitHub with the URL `https://github.com/epsimoai/epsimo-agents/tree/main/skills/epsimo-agents`. See the [skills CLI agent list](https://github.com/vercel-labs/skills/blob/main/docs/agents.md) for other tools.
+```
+/plugin marketplace add epsimoai/marketplace
+/plugin install epsimo-agents@epsimoai
+```
+
+From a terminal, the same steps are `claude plugin marketplace add epsimoai/marketplace` and `claude plugin install epsimo-agents@epsimoai`. The plugin's skill runs as `/epsimo-agents:epsimo-agents`.
+
+Or install it as a personal skill in `~/.claude/skills/epsimo-agents/` (drop `-g` for the project folder `.claude/skills/epsimo-agents/`):
+
+```bash
+npx skills add epsimoai/epsimo-agents -a claude-code -g
+```
+
+### Claude.ai and Claude Desktop
+
+Build a ZIP that contains the skill folder, not loose files:
+
+```bash
+git clone https://github.com/epsimoai/epsimo-agents
+cd epsimo-agents/skills && zip -r epsimo-agents.zip epsimo-agents
+```
+
+In Claude, open Customize > Skills and upload `epsimo-agents.zip`. Skills need "Code execution and file creation" turned on in Settings > Capabilities. For the skill to call the EpsimoAgents API, also allow network egress (on Team and Enterprise plans, an owner controls the allowed domains).
+
+### Kiro
+
+```bash
+npx skills add epsimoai/epsimo-agents -a kiro-cli
+```
+
+This installs into `.kiro/skills/epsimo-agents/` (with `-g`, `~/.kiro/skills/epsimo-agents/`). In the Kiro IDE you can instead open the Agent Steering & Skills panel, choose + > Import a skill > Import skill from a repository URL, and paste `https://github.com/epsimoai/epsimo-agents/tree/main/skills/epsimo-agents`.
+
+### Cursor
+
+```bash
+npx skills add epsimoai/epsimo-agents -a cursor
+```
+
+This installs into `.agents/skills/epsimo-agents/` (with `-g`, `~/.cursor/skills/epsimo-agents/`). Invoke it with `/` in Agent chat.
+
+### OpenAI Codex
+
+```bash
+npx skills add epsimoai/epsimo-agents -a codex
+```
+
+This installs into `.agents/skills/epsimo-agents/` (with `-g`, `~/.agents/skills/epsimo-agents/`). In Codex you can also ask `$skill-installer` to install `https://github.com/epsimoai/epsimo-agents/tree/main/skills/epsimo-agents`. Invoke it with `$epsimo-agents` or `/skills`.
+
+### Any agent that supports Agent Skills
+
+Run `npx skills add epsimoai/epsimo-agents` and pick your agent, or copy the `skills/epsimo-agents/` folder into the agent's skills folder. See the [skills CLI agent list](https://github.com/vercel-labs/skills/blob/main/docs/agents.md) for supported agents and their paths.
 
 ### Former skill name
 
@@ -54,13 +98,13 @@ npx skills add epsimoai/epsimo-agents
 | `EPSIMO_EMAIL`, `EPSIMO_PASSWORD` | Optional alternative to `EPSIMO_API_KEY` | Your EpsimoAgents account email and password. `epsimo auth` uses them to log in and caches a token in `~/.epsimo_token` |
 | `EPSIMO_API_URL` | Optional | API base URL; set it only to target another API |
 
-You need an EpsimoAgents account. The `epsimo` CLI and the helper scripts sign in with `EPSIMO_EMAIL` and `EPSIMO_PASSWORD` (`epsimo auth`, or `python3 scripts/auth.py login` from the skill directory). Keep keys and passwords out of chats, prompts and commits.
+Create an EpsimoAgents account at https://chat2.epsimoagents.com/login; new accounts get 100 threads. To get an API key, open the account menu, then API and access (https://chat2.epsimoagents.com/settings/api), create a key and copy it; it is shown only once. The `epsimo` CLI and the helper scripts sign in with `EPSIMO_EMAIL` and `EPSIMO_PASSWORD` (`epsimo auth`, or `python3 scripts/auth.py login` from the skill directory). Keep keys and passwords out of chats, prompts and commits.
 
 ### Sample prompt
 
 > List my EpsimoAgents projects and the assistants in the first project, then start a new thread with one of those assistants and show its Virtual Database state.
 
-[EpsimoAgents homepage](https://chat2.epsimoagents.com)
+[EpsimoAgents homepage](https://chat2.epsimoagents.com/login)
 
 ---
 
@@ -507,8 +551,8 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 - **GitHub:** [github.com/epsimoai/epsimo-agents](https://github.com/epsimoai/epsimo-agents)
 - **npm:** [npmjs.com/package/epsimo-cli](https://www.npmjs.com/package/epsimo-cli)
-- **Web App:** [chat2.epsimoagents.com](https://chat2.epsimoagents.com)
-- **API:** `https://backend.epsimoagents.com`
+- **Web App:** [chat2.epsimoagents.com](https://chat2.epsimoagents.com/login)
+- **API:** `https://backend2.epsimoagents.com`
 - **Skills:** `npx skills add epsimoai/epsimo-agents`
 
 ---

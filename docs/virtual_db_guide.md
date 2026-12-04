@@ -172,7 +172,7 @@ Use the REST API directly from your frontend application:
 ```typescript
 // Fetch all thread state
 const response = await fetch(
-  `https://backend.epsimoagents.com/db/${projectId}/${threadId}`,
+  `https://backend2.epsimoagents.com/db/${projectId}/${threadId}`,
   { headers: { Authorization: `Bearer ${projectToken}` } }
 );
 const dbState = await response.json();
@@ -192,7 +192,7 @@ function UserPreferences({ projectId, threadId, token }) {
   const [prefs, setPrefs] = useState(null);
 
   useEffect(() => {
-    fetch(`https://backend.epsimoagents.com/db/${projectId}/${threadId}/user_preferences`, {
+    fetch(`https://backend2.epsimoagents.com/db/${projectId}/${threadId}/user_preferences`, {
       headers: { Authorization: `Bearer ${token}` }
     })
       .then(res => res.json())

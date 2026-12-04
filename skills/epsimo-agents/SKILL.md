@@ -16,8 +16,8 @@ metadata:
 
 The Epsimo Agent Framework allows you to build sophisticated AI-powered applications with agents, persistent threads, and a "Virtual Database" state layer. It provides a unified **CLI** (with TUI dashboard and smart commands), a **Python SDK**, and a **React UI Kit**.
 
-**Base URL:** `https://api.epsimoagents.com`  
-**Frontend URL:** `https://chat2.epsimoagents.com`
+**Base URL:** `https://backend2.epsimoagents.com`  
+**Frontend URL:** `https://chat2.epsimoagents.com/login`
 
 ---
 
@@ -29,8 +29,8 @@ The Epsimo Agent Framework allows you to build sophisticated AI-powered applicat
 
 ## Credentials
 
-
-- You need an EpsimoAgents account.
+- Sign up: create an EpsimoAgents account at https://chat2.epsimoagents.com/login. New accounts get 100 threads.
+- Get your API key: in EpsimoAgents open the account menu, then API and access (https://chat2.epsimoagents.com/settings/api), create a key and copy it; it is shown only once.
 - Sign in: the `epsimo` CLI (`epsimo auth`) and the helper scripts (`python3 scripts/auth.py login` from the skill directory) sign in with `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`.
 - `EPSIMO_API_KEY` is read only by the Python SDK, which sends it as a Bearer token.
 
@@ -362,7 +362,7 @@ client = EpsimoClient()
 # Or use custom base URL
 client = EpsimoClient(
     api_key="token",
-    base_url="https://api.epsimoagents.com"
+    base_url="https://backend2.epsimoagents.com"
 )
 ```
 
@@ -910,8 +910,8 @@ assistants = project_client.assistants.list(project_id)
 ## 🔗 Links
 
 - **GitHub Repository**: https://github.com/epsimoai/epsimo-agents
-- **Web Application**: https://chat2.epsimoagents.com
-- **API Base URL**: https://api.epsimoagents.com
+- **Web Application**: https://chat2.epsimoagents.com/login
+- **API Base URL**: https://backend2.epsimoagents.com
 
 ---
 

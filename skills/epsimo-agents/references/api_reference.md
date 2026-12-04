@@ -2,7 +2,7 @@
 
 Complete reference for the Epsimo Agent Platform REST API.
 
-**Base URL:** `https://backend.epsimoagents.com`
+**Base URL:** `https://backend2.epsimoagents.com`
 
 ---
 
@@ -581,7 +581,7 @@ Get all structured data. Extract the `values` field from the response.
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" \
-  https://backend.epsimoagents.com/threads/thread_123/state
+  https://backend2.epsimoagents.com/threads/thread_123/state
 ```
 
 ### POST /threads/{thread_id}/state
@@ -592,7 +592,7 @@ Set key-value pairs in thread state.
 curl -X POST -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"values": {"status": "active"}, "config": {}}' \
-  https://backend.epsimoagents.com/threads/thread_123/state
+  https://backend2.epsimoagents.com/threads/thread_123/state
 ```
 
 See [docs/virtual_db_guide.md](../docs/virtual_db_guide.md) for patterns and examples.

@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 
 # Configuration
-API_BASE_URL = os.environ.get("EPSIMO_API_URL", "https://backend.epsimoagents.com")
+API_BASE_URL = os.environ.get("EPSIMO_API_URL", "https://backend2.epsimoagents.com")
 TOKEN_FILE = Path.home() / ".epsimo_token"
 
 

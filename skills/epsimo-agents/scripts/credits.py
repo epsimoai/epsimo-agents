@@ -6,7 +6,9 @@ import json
 import requests
 from auth import get_token, login
 
-BASE_URL = os.environ.get("EPSIMO_API_URL", "https://api.epsimoagents.com")
+BASE_URL = os.environ.get("EPSIMO_API_URL", "https://backend2.epsimoagents.com")
+# /checkout/create-checkout-session is not served by backend2 yet, so this call keeps the former API host.
+CHECKOUT_BASE_URL = os.environ.get("EPSIMO_API_URL", "https://api.epsimoagents.com")
 
 def check_balance():
     """Check the current thread and credit balance."""
@@ -69,7 +71,7 @@ def buy_credits(quantity, total_amount=None):
         }
         
         print("Creating checkout session...")
-        response = requests.post(f"{BASE_URL}/checkout/create-checkout-session", json=payload, headers=headers)
+        response = requests.post(f"{CHECKOUT_BASE_URL}/checkout/create-checkout-session", json=payload, headers=headers)
         
         if response.status_code == 200:
             data = response.json()

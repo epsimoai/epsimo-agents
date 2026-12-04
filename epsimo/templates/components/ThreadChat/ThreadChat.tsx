@@ -609,7 +609,7 @@ export default function ThreadChat({ threadId, onBack, className, showHeader = t
             });
 
             const response = await fetch(
-                `${process.env.NEXT_PUBLIC_API_URL || 'https://api.epsimoagents.com'}/assistants/${thread.assistant_id}/files`,
+                `${process.env.NEXT_PUBLIC_API_URL || 'https://backend2.epsimoagents.com'}/assistants/${thread.assistant_id}/files`,
                 {
                     method: 'POST',
                     headers: {

@@ -214,7 +214,7 @@ These override or supplement `epsimo.yaml`:
 
 | Variable | Description |
 |----------|-------------|
-| `EPSIMO_API_URL` | Override the API base URL (default: `https://backend.epsimoagents.com`) |
+| `EPSIMO_API_URL` | Override the API base URL (default: `https://backend2.epsimoagents.com`) |
 | `EPSIMO_API_KEY` | JWT token for SDK authentication |
 | `EPSIMO_EMAIL` | Email for automatic authentication |
 | `EPSIMO_PASSWORD` | Password for automatic authentication |
