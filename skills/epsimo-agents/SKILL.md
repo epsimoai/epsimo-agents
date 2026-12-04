@@ -5,7 +5,7 @@ license: MIT
 compatibility: Requires Python 3.8 or later and the epsimo CLI (one-line installer, the epsimo-cli npm package, or pip install from source)
 metadata:
   author: Epsimo AI
-  homepage: https://app.epsimoagents.com
+  homepage: https://chat2.epsimoagents.com/login
   repository: https://github.com/epsimoai/epsimo-agents
 ---
 
@@ -17,7 +17,7 @@ metadata:
 The Epsimo Agent Framework allows you to build sophisticated AI-powered applications with agents, persistent threads, and a "Virtual Database" state layer. It provides a unified **CLI** (with TUI dashboard and smart commands), a **Python SDK**, and a **React UI Kit**.
 
 **Base URL:** `https://api.epsimoagents.com`  
-**Frontend URL:** `https://app.epsimoagents.com`
+**Frontend URL:** `https://chat2.epsimoagents.com`
 
 ---
 
@@ -910,7 +910,7 @@ assistants = project_client.assistants.list(project_id)
 ## 🔗 Links
 
 - **GitHub Repository**: https://github.com/epsimoai/epsimo-agents
-- **Web Application**: https://app.epsimoagents.com
+- **Web Application**: https://chat2.epsimoagents.com
 - **API Base URL**: https://api.epsimoagents.com
 
 ---

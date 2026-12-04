@@ -12,9 +12,9 @@ The Epsimo Agent Framework provides a unified **CLI**, **Python SDK**, and **Rea
 - ⚡ One-command project scaffolding with Next.js
 
 **API Base URL:** `https://backend.epsimoagents.com`
-**Web App:** [app.epsimoagents.com](https://app.epsimoagents.com)
+**Web App:** [chat2.epsimoagents.com](https://chat2.epsimoagents.com)
 
-This repository holds the `epsimo-agents` agent skill (in [`skills/epsimo-agents/`](skills/epsimo-agents/SKILL.md)) and the source of the `epsimo` CLI, Python SDK and React UI Kit for [EpsimoAgents](https://app.epsimoagents.com). It is maintained by Epsimo AI.
+This repository holds the `epsimo-agents` agent skill (in [`skills/epsimo-agents/`](skills/epsimo-agents/SKILL.md)) and the source of the `epsimo` CLI, Python SDK and React UI Kit for [EpsimoAgents](https://chat2.epsimoagents.com). It is maintained by Epsimo AI.
 
 ## Install the agent skill
 
@@ -60,7 +60,7 @@ You need an EpsimoAgents account. The `epsimo` CLI and the helper scripts sign i
 
 > List my EpsimoAgents projects and the assistants in the first project, then start a new thread with one of those assistants and show its Virtual Database state.
 
-[EpsimoAgents homepage](https://app.epsimoagents.com)
+[EpsimoAgents homepage](https://chat2.epsimoagents.com)
 
 ---
 
@@ -507,7 +507,7 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 - **GitHub:** [github.com/epsimoai/epsimo-agents](https://github.com/epsimoai/epsimo-agents)
 - **npm:** [npmjs.com/package/epsimo-cli](https://www.npmjs.com/package/epsimo-cli)
-- **Web App:** [app.epsimoagents.com](https://app.epsimoagents.com)
+- **Web App:** [chat2.epsimoagents.com](https://chat2.epsimoagents.com)
 - **API:** `https://backend.epsimoagents.com`
 - **Skills:** `npx skills add epsimoai/epsimo-agents`
 
