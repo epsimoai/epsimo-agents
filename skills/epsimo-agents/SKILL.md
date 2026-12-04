@@ -31,17 +31,18 @@ The Epsimo Agent Framework allows you to build sophisticated AI-powered applicat
 
 - Sign up: create an EpsimoAgents account at https://chat2.epsimoagents.com/login. New accounts get 100 threads.
 - Get your API key: in EpsimoAgents open the account menu, then API and access (https://chat2.epsimoagents.com/settings/api), create a key and copy it; it is shown only once.
-- Sign in: the `epsimo` CLI (`epsimo auth`) and the helper scripts (`python3 scripts/auth.py login` from the skill directory) sign in with `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`.
-- `EPSIMO_API_KEY` is read only by the Python SDK, which sends it as a Bearer token.
+- Set `EPSIMO_API_KEY`, or `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`.
+- `EPSIMO_API_KEY` is read by the Python SDK and by the `epsimo` commands that call the API (`epsimo projects`, `epsimo assistants`, `epsimo threads` and the like) when no sign-in token is cached. Both send it as a Bearer token.
+- Sign in with email and password: `epsimo auth`, `epsimo whoami` and the helper scripts (`python3 scripts/auth.py login` from the skill directory) use `EPSIMO_EMAIL` and `EPSIMO_PASSWORD` only.
 
 | Variable | Status | Description |
 |----------|--------|-------------|
-| `EPSIMO_API_KEY` | Recommended | EpsimoAgents API key. The Python SDK (`EpsimoClient()`) reads it and sends it as a Bearer token. |
+| `EPSIMO_API_KEY` | Required (or `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`) | EpsimoAgents API key. The Python SDK (`EpsimoClient()`) and the `epsimo` API commands send it as a Bearer token. |
 | `EPSIMO_EMAIL` | Optional (alternative to `EPSIMO_API_KEY`, with `EPSIMO_PASSWORD`) | Account email. `epsimo auth` and `scripts/auth.py` use it to log in. |
 | `EPSIMO_PASSWORD` | Optional (with `EPSIMO_EMAIL`) | Account password. |
 | `EPSIMO_API_URL` | Optional | API base URL; set it only to target another API. |
 
-The `epsimo` CLI and the helper scripts log in with email and password and cache the token in `~/.epsimo_token`. Keep keys and passwords out of chats, prompts and commits.
+`epsimo auth` and the helper scripts log in with email and password and cache the token in `~/.epsimo_token`; a cached token is used before `EPSIMO_API_KEY`. Keep keys and passwords out of chats, prompts and commits.
 
 ---
 
@@ -83,6 +84,8 @@ irm https://raw.githubusercontent.com/epsimoai/epsimo-agents/main/install.ps1 | 
 ```bash
 npm install -g epsimo-cli
 ```
+
+The npm package (0.3.3) still defaults to the former API host. Set `EPSIMO_API_URL=https://backend2.epsimoagents.com` when you install it this way.
 
 ### From Source (Python)
 
