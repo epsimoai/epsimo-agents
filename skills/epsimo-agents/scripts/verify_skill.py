@@ -26,7 +26,7 @@ def main():
     try:
         run_command("python3 -m epsimo.cli whoami") 
     except:
-        print("🔐 Authentication required. Please run 'epsimo auth login' first.")
+        print("🔐 Authentication required. Please run 'epsimo auth' first.")
         sys.exit(1)
         
     # Setup temp workspace

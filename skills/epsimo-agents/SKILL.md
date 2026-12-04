@@ -106,7 +106,7 @@ pip install -e .
 
 ```bash
 # Interactive login
-epsimo auth login
+epsimo auth
 
 # Login with environment variables
 export EPSIMO_EMAIL=your@email.com
@@ -854,7 +854,7 @@ python3 scripts/test_vdb.py
 
 **Solution:**
 ```bash
-epsimo auth login
+epsimo auth
 # Or set environment variables
 export EPSIMO_EMAIL=your@email.com
 export EPSIMO_PASSWORD=your-password
