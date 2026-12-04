@@ -85,7 +85,7 @@ irm https://raw.githubusercontent.com/epsimoai/epsimo-agents/main/install.ps1 | 
 npm install -g epsimo-cli
 ```
 
-The npm package (0.3.3) still defaults to the former API host. Set `EPSIMO_API_URL=https://backend2.epsimoagents.com` when you install it this way.
+The npm package (0.3.3) still defaults to the former API host. Set `EPSIMO_API_URL=https://backend2.epsimoagents.com` when you install it this way. Version 0.3.3 and earlier also write `~/.epsimo_token` readable by other users: run `chmod 600 ~/.epsimo_token` after logging in, or install from source.
 
 ### From Source (Python)
 

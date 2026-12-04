@@ -45,6 +45,11 @@ def get_token():
     # Check if token file exists
     if TOKEN_FILE.exists():
         try:
+            # Files written before 0600 was enforced may be readable by other users.
+            os.chmod(TOKEN_FILE, 0o600)
+        except OSError:
+            pass
+        try:
             with open(TOKEN_FILE, 'r') as f:
                 data = json.load(f)
                 token = data.get('access_token') or data.get('token') or data.get('jwt_token')

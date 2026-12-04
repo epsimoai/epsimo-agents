@@ -101,6 +101,18 @@ class TokenFileTest(unittest.TestCase):
                 self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
                 path.unlink()
 
+    def test_reading_tightens_world_readable_file(self):
+        for relpath, name in AUTH_MODULES:
+            with self.subTest(relpath):
+                module = load(relpath, name)
+                module.TOKEN_FILE = Path(self.home.name) / ".epsimo_token"
+                module.TOKEN_FILE.write_text(json.dumps({"access_token": FAKE_TOKEN}))
+                os.chmod(module.TOKEN_FILE, 0o644)
+                with mock.patch.object(module, "_is_token_expired", return_value=False, create=True):
+                    self.assertEqual(module.get_token(), FAKE_TOKEN)
+                self.assertEqual(stat.S_IMODE(module.TOKEN_FILE.stat().st_mode), 0o600)
+                module.TOKEN_FILE.unlink()
+
     def test_response_without_access_token_is_not_printed(self):
         for relpath, name in AUTH_MODULES:
             with self.subTest(relpath):
