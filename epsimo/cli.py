@@ -5,6 +5,7 @@ import os
 import json
 import yaml
 from .client import EpsimoClient
+from .redact import mask_secrets
 from .auth import login_interactive, get_token
 from .cli_smart import cmd_chat, cmd_exec, cmd_search, cmd_tools, cmd_tools_health, _pick
 from .tui import cmd_tui
@@ -99,7 +100,8 @@ def cmd_projects(args):
         projects = client.projects.list()
         
         if args.json:
-            print(json.dumps(projects))
+            # Project objects carry project access tokens: masked unless --show-secrets.
+            print(json.dumps(projects if args.show_secrets else mask_secrets(projects), ensure_ascii=False))
             return
 
         if not projects:
@@ -127,7 +129,7 @@ def cmd_assistants(args):
         assistants = client.assistants.list(args.project_id)
         
         if args.json:
-            print(json.dumps(assistants))
+            print(json.dumps(assistants if args.show_secrets else mask_secrets(assistants), ensure_ascii=False))
             return
 
         if not assistants:
@@ -629,9 +631,14 @@ output:
         formatter_class=F,
         epilog="""examples:
   epsimo projects              Show projects as a table
-  epsimo projects --json       Output as JSON (for scripting)""")
+  epsimo projects --json       Output as JSON (for scripting)
+
+Project access tokens in the JSON output are masked (first 6 characters
+and ...) unless --show-secrets is given.""")
     projects_parser.add_argument("--json", action="store_true",
         help="Output project list as JSON instead of a table")
+    projects_parser.add_argument("--show-secrets", action="store_true",
+        help="Print project access tokens in full in --json output (default: masked)")
     projects_parser.set_defaults(func=cmd_projects)
 
     # epsimo credits {balance, buy}
@@ -664,6 +671,8 @@ output:
         help="ID of the project to list assistants from (see 'epsimo projects')")
     assistants_parser.add_argument("--json", action="store_true",
         help="Output assistant list as JSON instead of a table")
+    assistants_parser.add_argument("--show-secrets", action="store_true",
+        help="Print tokens and keys in full in --json output (default: masked)")
     assistants_parser.set_defaults(func=cmd_assistants)
 
     # epsimo threads --project-id X

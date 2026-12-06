@@ -22,7 +22,7 @@ This repository holds the `epsimo-agents` agent skill (in [`skills/epsimo-agents
 npx skills add epsimoai/epsimo-agents
 ```
 
-The `skills` CLI needs Node.js 22.20 or later. The skill runs the `epsimo` command, which needs Python 3.8 or later. Install the command with one of the options under [Installation](#-installation): the one-line installer, the `epsimo-cli` npm package, or from source.
+The `skills` CLI needs Node.js 22.20 or later. The skill runs the `epsimo` command, which needs Python 3.8 or later. Install the command with one of the options under [Installation](#-installation): the `epsimo-cli` npm package at a pinned version, or from a release tag of the source.
 
 ### Claude Code
 
@@ -139,22 +139,31 @@ npx skills add epsimoai/epsimo-agents
 ### npm (Global)
 
 ```bash
-npm install -g epsimo-cli
+npm install -g epsimo-cli@0.3.5
 ```
 
 ### Python (from source)
 
+The Python package is not on PyPI. Install it from a release tag, not `main`:
+
 ```bash
 git clone https://github.com/epsimoai/epsimo-agents.git
 cd epsimo-agents
-pip install -e .
+git checkout v0.3.5
+pip install .
 ```
 
-### One-line installer (macOS / Linux)
+### Installer scripts (macOS / Linux / Windows)
+
+Do not pipe `install.sh` or `install.ps1` from the network into a shell. Download the file from a release tag, read it, then run it:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/epsimoai/epsimo-agents/main/install.sh | bash
+curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.5/install.sh
+less install.sh
+EPSIMO_VERSION=v0.3.5 bash install.sh
 ```
+
+The installer clones the release tag in `EPSIMO_VERSION` (default: the release it ships with), never a branch.
 
 **Requirements:** Python 3.8+, Node.js 14+ (for npm install)
 
@@ -505,9 +514,11 @@ epsimo-agents/
 ├── skills/
 │   └── epsimo-agents/      # The agent skill (installed by `npx skills add`)
 │       ├── SKILL.md        # Skill documentation
-│       ├── scripts/        # Helper & test scripts
+│       ├── scripts/        # Helper scripts (no tests; those are in tests/ and dev/)
 │       └── references/     # API reference documentation
 ├── docs/                   # Guides and tutorials
+├── tests/                  # Offline unit tests (pytest / npm test)
+├── dev/live_checks/        # Live checks against the API (developer use)
 ├── install.sh              # macOS/Linux installer
 ├── install.ps1             # Windows installer
 ├── epsimo.yaml             # Example configuration

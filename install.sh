@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 # Epsimo CLI Installer for macOS / Linux
-# Usage:
-#   Install:   curl -fsSL https://raw.githubusercontent.com/epsimoai/epsimo-agents/main/install.sh | bash
-#   Uninstall: curl -fsSL https://raw.githubusercontent.com/epsimoai/epsimo-agents/main/install.sh | bash -s -- --uninstall
+# Usage: download this file from a tagged release (not main), read it, then run it:
+#   Install:   bash install.sh
+#   Uninstall: bash install.sh --uninstall
+# The npm package is the simpler path: npm install -g epsimo-cli@<version>
+#
+# The installer clones the release tag in EPSIMO_VERSION (default below), never a branch.
 set -euo pipefail
 
-VERSION="${EPSIMO_VERSION:-latest}"
+# Release tag to install. Keep in step with "version" in package.json.
+DEFAULT_VERSION="v0.3.5"
+VERSION="${EPSIMO_VERSION:-$DEFAULT_VERSION}"
 INSTALL_DIR="${EPSIMO_HOME:-$HOME/.epsimo}"
 REPO="epsimoai/epsimo-agents"
 BIN_LINK="/usr/local/bin/epsimo"
@@ -66,21 +71,17 @@ if ! command -v git &>/dev/null; then
 fi
 
 # --- install ---
-if [ -d "$INSTALL_DIR" ]; then
+if [ -d "$INSTALL_DIR/repo" ]; then
   warn "Existing installation found at $INSTALL_DIR"
-  info "Updating..."
-  cd "$INSTALL_DIR/repo"
-  git pull --quiet origin main 2>/dev/null || git pull --quiet origin master 2>/dev/null || true
+  info "Switching to release $VERSION..."
+  git -C "$INSTALL_DIR/repo" fetch --quiet --depth 1 origin tag "$VERSION"
+  git -C "$INSTALL_DIR/repo" -c advice.detachedHead=false checkout --quiet "refs/tags/$VERSION"
 else
-  info "Installing to $INSTALL_DIR"
+  info "Installing release $VERSION to $INSTALL_DIR"
   mkdir -p "$INSTALL_DIR"
-
-  if [ "$VERSION" = "latest" ]; then
-    git clone --quiet --depth 1 "https://github.com/$REPO.git" "$INSTALL_DIR/repo"
-  else
-    git clone --quiet --depth 1 --branch "$VERSION" "https://github.com/$REPO.git" "$INSTALL_DIR/repo"
-  fi
+  git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$VERSION" "https://github.com/$REPO.git" "$INSTALL_DIR/repo"
 fi
+info "Installed commit $(git -C "$INSTALL_DIR/repo" rev-parse HEAD)"
 
 # --- venv ---
 VENV="$INSTALL_DIR/venv"
@@ -134,5 +135,5 @@ echo "    epsimo chat          # Start chatting"
 echo "    epsimo tools         # List available tools"
 echo ""
 echo "  Uninstall:"
-echo "    curl -fsSL https://raw.githubusercontent.com/$REPO/main/install.sh | bash -s -- --uninstall"
+echo "    bash install.sh --uninstall"
 echo ""

@@ -102,7 +102,8 @@ Guided wizard to create a new assistant:
 2. Choose a model (gpt-4o, gpt-4o-mini, etc.)
 3. Write system instructions
 4. Select tools to enable
-5. Set public/private visibility
+
+The wizard creates a private assistant. To make one public, use the SDK (`public=True`) or `scripts/assistant.py create --public`; anyone with a public assistant's link or id can use it.
 
 ### 9. Buy Threads
 

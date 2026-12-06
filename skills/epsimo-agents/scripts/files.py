@@ -5,6 +5,7 @@ import argparse
 import requests
 import json
 from auth import get_token, get_project_token, API_BASE_URL
+from redact import print_json, safe_text
 
 def list_files(project_id, assistant_id):
     token = get_token()
@@ -15,7 +16,7 @@ def list_files(project_id, assistant_id):
     headers = {"Authorization": f"Bearer {project_token}"}
     response = requests.get(f"{API_BASE_URL}/assistants/{assistant_id}/files", headers=headers)
     response.raise_for_status()
-    print(json.dumps(response.json(), indent=2))
+    print_json(response.json())
 
 def upload_file(project_id, assistant_id, file_path):
     token = get_token()
@@ -42,10 +43,10 @@ def upload_file(project_id, assistant_id, file_path):
         )
     
     if not response.ok:
-        print(f"Error: {response.text}")
+        print(f"Error: {safe_text(response.text)}")
     
     response.raise_for_status()
-    print(json.dumps(response.json(), indent=2))
+    print_json(response.json())
 
 def main():
     parser = argparse.ArgumentParser(description="Manage EpsimoAI Assistant Files")

@@ -1,4 +1,12 @@
+"""Live check against the EpsimoAgents API (developer use, not part of the skill).
 
+Creates and deletes real projects, assistants and threads in the signed-in account.
+Run from the repository root: python3 dev/live_checks/test_streaming.py
+"""
+import os as _os
+import sys as _sys
+_ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+_sys.path.insert(0, _os.path.join(_ROOT, "skills", "epsimo-agents", "scripts"))
 import sys
 import json
 import time

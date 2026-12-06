@@ -7,7 +7,8 @@
     },
     "scripts": {
         "verify": "python3 verify_skill.py",
-        "test": "python3 scripts/test_all_skills.py",
+        "test": "python3 -m unittest discover -s tests",
+        "test:live": "python3 dev/live_checks/test_all_skills.py",
         "auth": "python3 epsimo/auth.py"
     },
     "repository": {
@@ -42,8 +43,6 @@
         "skills/",
         "!**/__pycache__",
         "!**/*.pyc",
-        "!skills/**/scripts/test_*.py",
-        "!skills/**/scripts/verify_skill.py",
         "install.sh",
         "install.ps1",
         "pyproject.toml"

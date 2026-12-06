@@ -19,13 +19,17 @@ Choose one method:
 ### Option A: npm (recommended)
 
 ```bash
-npm install -g epsimo-cli
+npm install -g epsimo-cli@0.3.5
 ```
 
-### Option B: One-line installer (macOS / Linux)
+### Option B: Installer script (macOS / Linux)
+
+Download the installer from a release tag, read it, then run it. Do not pipe it into a shell.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/epsimoai/epsimo-agents/main/install.sh | bash
+curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.5/install.sh
+less install.sh
+EPSIMO_VERSION=v0.3.5 bash install.sh
 ```
 
 ### Option C: From source
@@ -33,7 +37,8 @@ curl -fsSL https://raw.githubusercontent.com/epsimoai/epsimo-agents/main/install
 ```bash
 git clone https://github.com/epsimoai/epsimo-agents.git
 cd epsimo-agents
-pip install -e .
+git checkout v0.3.5
+pip install .
 ```
 
 Verify the installation:

@@ -5,6 +5,7 @@ import argparse
 import requests
 import json
 from auth import get_token, get_project_token, API_BASE_URL
+from redact import print_json, safe_text
 
 def create_assistant(project_id, name, instructions, model, tools=None, public=False):
     """Create an assistant. It is private unless public=True (the --public flag)."""
@@ -74,9 +75,9 @@ def create_assistant(project_id, name, instructions, model, tools=None, public=F
     
     response = requests.post(f"{API_BASE_URL}/assistants/", headers=headers, json=payload)
     if not response.ok:
-        print(f"Error: {response.text}")
+        print(f"Error: {safe_text(response.text)}")
     response.raise_for_status()
-    print(json.dumps(response.json(), indent=2))
+    print_json(response.json())
 
 def list_assistants(project_id):
     token = get_token()
@@ -91,7 +92,7 @@ def list_assistants(project_id):
     headers = {"Authorization": f"Bearer {project_token}"}
     response = requests.get(f"{API_BASE_URL}/assistants/", headers=headers)
     response.raise_for_status()
-    print(json.dumps(response.json(), indent=2))
+    print_json(response.json())
 
 def update_assistant(project_id, assistant_id, name=None, instructions=None, model=None, tools=None):
     token = get_token()
@@ -126,7 +127,7 @@ def update_assistant(project_id, assistant_id, name=None, instructions=None, mod
     
     response = requests.put(f"{API_BASE_URL}/assistants/{assistant_id}", headers=headers, json=payload)
     response.raise_for_status()
-    print(json.dumps(response.json(), indent=2))
+    print_json(response.json())
 
 def main():
     parser = argparse.ArgumentParser(description="Manage EpsimoAI Assistants")
@@ -143,7 +144,7 @@ def main():
     create_parser.add_argument("--instructions", required=True, help="System instructions")
     create_parser.add_argument("--model", default="gpt-4o", help="Model name (default: gpt-4o)")
     create_parser.add_argument("--tools", nargs="*", help="List of tools to enable (e.g. Retrieval DuckDuckGo)")
-    create_parser.add_argument("--public", action="store_true", help="Make the assistant public (default: private). Use only when the user asks for it.")
+    create_parser.add_argument("--public", action="store_true", help="Make the assistant public: anyone with its link or id can use it. Default: private. Use only when the user asks for a public assistant.")
 
     # Update
     update_parser = subparsers.add_parser("update", help="Update an existing assistant")
