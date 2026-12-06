@@ -1,11 +1,16 @@
 # Epsimo CLI Installer for Windows
-# Usage:
-#   Install:   irm https://raw.githubusercontent.com/epsimoai/epsimo-agents/main/install.ps1 | iex
-#   Uninstall: & { irm https://raw.githubusercontent.com/epsimoai/epsimo-agents/main/install.ps1 -OutFile $env:TEMP\ep.ps1; & $env:TEMP\ep.ps1 -Uninstall }
+# Usage: download this file from a tagged release (not main), read it, then run it:
+#   Install:   powershell -ExecutionPolicy Bypass -File .\install.ps1
+#   Uninstall: powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
+# The npm package is the simpler path: npm install -g epsimo-cli@<version>
+#
+# The installer clones the release tag in EPSIMO_VERSION (default below), never a branch.
 param([switch]$Uninstall)
 $ErrorActionPreference = "Stop"
 
-$Version   = if ($env:EPSIMO_VERSION) { $env:EPSIMO_VERSION } else { "latest" }
+# Release tag to install. Keep in step with "version" in package.json.
+$DefaultVersion = "v0.3.5"
+$Version   = if ($env:EPSIMO_VERSION) { $env:EPSIMO_VERSION } else { $DefaultVersion }
 $InstallDir = if ($env:EPSIMO_HOME) { $env:EPSIMO_HOME } else { "$env:USERPROFILE\.epsimo" }
 $Repo      = "epsimoai/epsimo-agents"
 
@@ -58,20 +63,18 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
 # --- Clone / Update ---
 $RepoDir = "$InstallDir\repo"
 if (Test-Path $RepoDir) {
-    Write-Host "▸ Updating existing installation..." -ForegroundColor Yellow
-    Push-Location $RepoDir
-    git pull --quiet origin main 2>$null
-    if ($LASTEXITCODE -ne 0) { git pull --quiet origin master 2>$null }
-    Pop-Location
+    Write-Host "▸ Switching existing installation to release $Version..." -ForegroundColor Yellow
+    git -C $RepoDir fetch --quiet --depth 1 origin tag $Version
+    if ($LASTEXITCODE -ne 0) { Write-Host "✖ Release tag $Version not found." -ForegroundColor Red; exit 1 }
+    git -C $RepoDir -c advice.detachedHead=false checkout --quiet "refs/tags/$Version"
+    if ($LASTEXITCODE -ne 0) { exit 1 }
 } else {
-    Write-Host "▸ Installing to $InstallDir" -ForegroundColor Green
+    Write-Host "▸ Installing release $Version to $InstallDir" -ForegroundColor Green
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-    if ($Version -eq "latest") {
-        git clone --quiet --depth 1 "https://github.com/$Repo.git" $RepoDir
-    } else {
-        git clone --quiet --depth 1 --branch $Version "https://github.com/$Repo.git" $RepoDir
-    }
+    git -c advice.detachedHead=false clone --quiet --depth 1 --branch $Version "https://github.com/$Repo.git" $RepoDir
+    if ($LASTEXITCODE -ne 0) { Write-Host "✖ Could not clone release tag $Version." -ForegroundColor Red; exit 1 }
 }
+Write-Host "▸ Installed commit $(git -C $RepoDir rev-parse HEAD)" -ForegroundColor Green
 
 # --- Venv ---
 $Venv = "$InstallDir\venv"
@@ -109,5 +112,5 @@ Write-Host "    epsimo chat          # Start chatting"
 Write-Host "    epsimo tools         # List available tools"
 Write-Host ""
 Write-Host "  Uninstall:"
-Write-Host "    irm https://raw.githubusercontent.com/$Repo/main/install.ps1 -OutFile `$env:TEMP\ep.ps1; & `$env:TEMP\ep.ps1 -Uninstall"
+Write-Host "    powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall"
 Write-Host ""
