@@ -9,7 +9,7 @@
 set -euo pipefail
 
 # Release tag to install. Keep in step with "version" in package.json.
-DEFAULT_VERSION="v0.3.5"
+DEFAULT_VERSION="v0.3.6"
 VERSION="${EPSIMO_VERSION:-$DEFAULT_VERSION}"
 INSTALL_DIR="${EPSIMO_HOME:-$HOME/.epsimo}"
 REPO="epsimoai/epsimo-agents"

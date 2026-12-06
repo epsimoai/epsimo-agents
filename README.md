@@ -139,7 +139,7 @@ npx skills add epsimoai/epsimo-agents
 ### npm (Global)
 
 ```bash
-npm install -g epsimo-cli@0.3.5
+npm install -g epsimo-cli@0.3.6
 ```
 
 ### Python (from source)
@@ -149,7 +149,7 @@ The Python package is not on PyPI. Install it from a release tag, not `main`:
 ```bash
 git clone https://github.com/epsimoai/epsimo-agents.git
 cd epsimo-agents
-git checkout v0.3.5
+git checkout v0.3.6
 pip install .
 ```
 
@@ -158,9 +158,9 @@ pip install .
 Do not pipe `install.sh` or `install.ps1` from the network into a shell. Download the file from a release tag, read it, then run it:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.5/install.sh
+curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.6/install.sh
 less install.sh
-EPSIMO_VERSION=v0.3.5 bash install.sh
+EPSIMO_VERSION=v0.3.6 bash install.sh
 ```
 
 The installer clones the release tag in `EPSIMO_VERSION` (default: the release it ships with), never a branch.

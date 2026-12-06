@@ -9,7 +9,7 @@ param([switch]$Uninstall)
 $ErrorActionPreference = "Stop"
 
 # Release tag to install. Keep in step with "version" in package.json.
-$DefaultVersion = "v0.3.5"
+$DefaultVersion = "v0.3.6"
 $Version   = if ($env:EPSIMO_VERSION) { $env:EPSIMO_VERSION } else { $DefaultVersion }
 $InstallDir = if ($env:EPSIMO_HOME) { $env:EPSIMO_HOME } else { "$env:USERPROFILE\.epsimo" }
 $Repo      = "epsimoai/epsimo-agents"

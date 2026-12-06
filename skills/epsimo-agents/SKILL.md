@@ -12,7 +12,7 @@ metadata:
 # Epsimo Agent Framework
 
 > [!NOTE]
-> This is a **Beta Release** (epsimo-cli 0.3.5). Features and APIs may evolve based on feedback.
+> This is a **Beta Release** (epsimo-cli 0.3.6). Features and APIs may evolve based on feedback.
 
 The Epsimo Agent Framework allows you to build sophisticated AI-powered applications with agents, persistent threads, and a "Virtual Database" state layer. It provides a unified **CLI** (with TUI dashboard and smart commands), a **Python SDK**, and a **React UI Kit**.
 
@@ -84,7 +84,7 @@ The user sets up credentials; the agent never handles the secret values.
 - Never put a key or password on a command line: no `export EPSIMO_PASSWORD=...`, no `--password`, no `EpsimoClient(api_key="<literal>")`. Command lines end up in shell history, process lists and agent transcripts.
 - If a credential is missing, ask the user to set the variable or run `epsimo auth` themselves.
 - Project responses include project-scoped access tokens. The helper scripts (`scripts/project.py`, `assistant.py`, `thread.py`, `files.py`, `run.py`, `credits.py`) print tokens and keys masked (first 6 characters, then `…`). `python3 scripts/project.py list --show-secrets` prints them in full: use it only when the user asks to see a token, and better let the user run it.
-- `epsimo projects` (the table) shows only project ids and names. epsimo-cli 0.3.5 prints project tokens in full in `epsimo projects --json`, so use the table with that version. Later versions mask tokens in `--json` output unless `--show-secrets` is given.
+- `epsimo projects` (the table) shows only project ids and names. epsimo-cli 0.3.6 and later mask tokens in `--json` output unless `--show-secrets` is given. Version 0.3.5 and earlier print project tokens in full in `epsimo projects --json`: upgrade, or use the table.
 - The Python SDK returns tokens to your code unchanged (`client.projects.get(...)`); keep them in variables and do not print them.
 - `python3 scripts/auth.py login` reads `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`, or asks with a hidden prompt. For scripts, `--password-stdin` reads the password from standard input. `--password <value>` still works but is deprecated and prints a warning.
 - `--modal` (or `USE_GUI_PROMPT=1`) on macOS asks for email and password in an `osascript` dialog with a hidden password field. It is opt-in, and the typed value is never printed. Use it only if the user asks for it.
@@ -117,13 +117,13 @@ Your AI app is now live with persistent conversations, Virtual Database state, a
 ### npm (recommended)
 
 ```bash
-npm install -g epsimo-cli@0.3.5
-epsimo --version   # epsimo 0.3.5
+npm install -g epsimo-cli@0.3.6
+epsimo --version   # epsimo 0.3.6
 ```
 
 Pin the version, and upgrade on purpose after reading the [changelog](https://github.com/epsimoai/epsimo-agents/blob/main/CHANGELOG.md). The npm package runs the bundled Python code with `python3` and needs Node.js 14 or later. If `requests` or `pyyaml` is missing, install them with `python3 -m pip install "requests>=2.28.0" "pyyaml>=6.0"`.
 
-Version 0.3.4 and later of the npm package default to `https://backend2.epsimoagents.com` and write `~/.epsimo_token` with mode 600. Version 0.3.3 and earlier default to the former API host and write `~/.epsimo_token` readable by other users: install 0.3.5 as above, or set `EPSIMO_API_URL=https://backend2.epsimoagents.com` and run `chmod 600 ~/.epsimo_token` after logging in.
+Version 0.3.4 and later of the npm package default to `https://backend2.epsimoagents.com` and write `~/.epsimo_token` with mode 600. Version 0.3.3 and earlier default to the former API host and write `~/.epsimo_token` readable by other users: install 0.3.6 as above, or set `EPSIMO_API_URL=https://backend2.epsimoagents.com` and run `chmod 600 ~/.epsimo_token` after logging in.
 
 The Python package is not published on PyPI; install it from source.
 
@@ -132,7 +132,7 @@ The Python package is not published on PyPI; install it from source.
 ```bash
 git clone https://github.com/epsimoai/epsimo-agents.git
 cd epsimo-agents
-git checkout v0.3.5   # a release tag, not main
+git checkout v0.3.6   # a release tag, not main
 pip install .
 ```
 
@@ -146,9 +146,9 @@ pip install .
 The repository also has `install.sh` (macOS and Linux) and `install.ps1` (Windows). Do not pipe them from the network into a shell. Download the file from a release tag, read it, then run it with the release pinned:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.5/install.sh
+curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.6/install.sh
 less install.sh
-EPSIMO_VERSION=v0.3.5 bash install.sh
+EPSIMO_VERSION=v0.3.6 bash install.sh
 ```
 
 The installer clones that release tag into `~/.epsimo/repo` and installs it in a virtual environment.
@@ -224,7 +224,7 @@ Threads Used: 45/100
 | Command | Description |
 |---------|-------------|
 | `epsimo projects` | List all projects (ids and names only) |
-| `epsimo projects --json` | List projects in JSON format. Project tokens are masked after epsimo-cli 0.3.5 (`--show-secrets` shows them); 0.3.5 prints them, so use the table there. |
+| `epsimo projects --json` | List projects in JSON format. Project tokens are masked from epsimo-cli 0.3.6 (`--show-secrets` shows them); 0.3.5 and earlier print them. |
 | `epsimo create <name>` | Scaffold a full Next.js application with Epsimo (local files only) |
 | `epsimo init` | Create a project on the platform and link the local directory to it |
 | `epsimo deploy` | Sync your `epsimo.yaml` configuration to the platform: creates or overwrites assistants (confirm first, see [Safety rules](#safety-rules)) |
@@ -302,7 +302,7 @@ https://example.com/checkout/session_...
 | Command | Description |
 |---------|-------------|
 | `epsimo assistants --project-id <P_ID>` | List all assistants in a project |
-| `epsimo assistants --project-id <P_ID> --json` | List assistants in JSON format (tokens and keys masked unless `--show-secrets`, after epsimo-cli 0.3.5) |
+| `epsimo assistants --project-id <P_ID> --json` | List assistants in JSON format (tokens and keys masked unless `--show-secrets`, from epsimo-cli 0.3.6) |
 | `epsimo threads --project-id <P_ID>` | List all threads in a project |
 
 ### Smart CLI Commands
@@ -966,7 +966,7 @@ Client Tools
 
 ---
 
-**Version:** 0.3.5  
+**Version:** 0.3.6  
 **License:** MIT  
 **Author:** Epsimo AI
 

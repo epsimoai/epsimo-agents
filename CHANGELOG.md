@@ -4,7 +4,7 @@ All notable changes to the Epsimo CLI are documented here.
 
 ---
 
-## [Unreleased]
+## [0.3.6] - 2026-12-06
 
 Fixes from the security review of the skill on skills.sh (Snyk and Agent Trust Hub).
 
