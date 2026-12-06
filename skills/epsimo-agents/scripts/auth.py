@@ -79,7 +79,11 @@ def perform_signup(email, password):
         raise
 
 def get_input_via_applescript(prompt, hidden=False):
-    """Get input using macOS native dialog."""
+    """Ask for input in a macOS dialog (opt-in: --modal or USE_GUI_PROMPT=1).
+
+    With hidden=True the dialog masks what the user types. The value is returned
+    to the caller only; it is never printed or logged.
+    """
     try:
         script = f'display dialog "{prompt}" default answer ""'
         if hidden:
@@ -154,15 +158,25 @@ if __name__ == "__main__":
 
     # Login command
     login_parser = subparsers.add_parser("login", help="Authenticate with EpsimoAI")
-    login_parser.add_argument("--email", help="Your email address")
-    login_parser.add_argument("--password", help="Your password (optional, will prompt if missing)")
-    login_parser.add_argument("--modal", action="store_true", help="Use macOS modal dialogs for input")
+    login_parser.add_argument("--email", help="Your email address (default: EPSIMO_EMAIL, else a prompt)")
+    login_parser.add_argument("--password-stdin", action="store_true",
+        help="Read the password from standard input (for scripts); otherwise EPSIMO_PASSWORD or a hidden prompt is used")
+    login_parser.add_argument("--password",
+        help="Deprecated: a password on the command line is visible in the process list and shell history. "
+             "Use EPSIMO_PASSWORD, --password-stdin or the hidden prompt.")
+    login_parser.add_argument("--modal", action="store_true",
+        help="Ask for email and password in macOS dialogs (osascript); the password field is hidden")
 
     args = parser.parse_args()
 
     if args.command == "login":
-        email = args.email
+        email = args.email or os.environ.get("EPSIMO_EMAIL")
         password = args.password
+        if password:
+            print("⚠ --password is deprecated: the password is visible in the process list and shell history. "
+                  "Use EPSIMO_PASSWORD, --password-stdin or the hidden prompt.", file=sys.stderr)
+        elif args.password_stdin:
+            password = sys.stdin.readline().rstrip("\r\n")
         use_modal = args.modal or os.environ.get("USE_GUI_PROMPT") == "1"
 
         if not email:

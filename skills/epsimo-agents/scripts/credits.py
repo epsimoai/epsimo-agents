@@ -4,7 +4,8 @@ import os
 import argparse
 import json
 import requests
-from auth import get_token, login
+from auth import get_token
+from redact import safe_text
 
 BASE_URL = os.environ.get("EPSIMO_API_URL", "https://backend2.epsimoagents.com")
 # /checkout/create-checkout-session is not served by backend2 yet, so this call keeps the former API host.
@@ -34,7 +35,7 @@ def check_balance():
             print(f"Threads Remaining: {remaining}")
             print("======================\n")
         else:
-            print(f"Error checking balance: {response.text}")
+            print(f"Error checking balance: {safe_text(response.text)}")
             
     except Exception as e:
         print(f"Error: {e}")
@@ -79,7 +80,7 @@ def buy_credits(quantity, total_amount=None):
             print("\nCheckout session created successfully!")
             print(f"Please visit this URL to complete your purchase:\n\n{checkout_url}\n")
         else:
-            print(f"Error creating checkout session: {response.text}")
+            print(f"Error creating checkout session: {safe_text(response.text)}")
             
     except Exception as e:
         print(f"Error: {e}")

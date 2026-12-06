@@ -5,6 +5,7 @@ import argparse
 import requests
 import json
 from auth import get_token, get_project_token, API_BASE_URL
+from redact import print_json, safe_text
 
 def create_thread(project_id, name, assistant_id=None):
     token = get_token()
@@ -32,10 +33,10 @@ def create_thread(project_id, name, assistant_id=None):
     
     if not response.ok:
         print(f"Status: {response.status_code}")
-        print(f"Body: {response.text}")
+        print(f"Body: {safe_text(response.text)}")
         
     response.raise_for_status()
-    print(json.dumps(response.json(), indent=2))
+    print_json(response.json())
 
 def list_threads(project_id):
     token = get_token()
@@ -50,7 +51,7 @@ def list_threads(project_id):
     headers = {"Authorization": f"Bearer {project_token}"}
     response = requests.get(f"{API_BASE_URL}/threads/", headers=headers)
     response.raise_for_status()
-    print(json.dumps(response.json(), indent=2))
+    print_json(response.json())
 
 def main():
     parser = argparse.ArgumentParser(description="Manage EpsimoAI Threads")

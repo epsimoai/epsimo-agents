@@ -7,17 +7,16 @@ from .resources.threads import Threads
 from .resources.files import Files
 from .resources.credits import Credits
 from .resources.db import Database
-
-_SECRET_KEYS = {"access_token", "token", "jwt_token", "refresh_token"}
+from .redact import is_secret_key, mask_secrets
 
 
 def _redact(value):
-    """Replace token fields in an API error body before printing it."""
+    """Replace token, key and password fields in an API error body before printing it."""
     if isinstance(value, dict):
-        return {k: ("[redacted]" if k in _SECRET_KEYS else _redact(v)) for k, v in value.items()}
+        return {k: ("[redacted]" if is_secret_key(k) else _redact(v)) for k, v in value.items()}
     if isinstance(value, list):
         return [_redact(v) for v in value]
-    return value
+    return mask_secrets(value)
 
 
 class EpsimoClient:

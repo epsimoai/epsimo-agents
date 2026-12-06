@@ -5,6 +5,7 @@ import argparse
 import requests
 import json
 from auth import get_token, get_project_token, API_BASE_URL
+from redact import mask_secrets, safe_text
 
 def stream_run(project_id, thread_id, message, assistant_id=None):
     token = get_token()
@@ -37,7 +38,7 @@ def stream_run(project_id, thread_id, message, assistant_id=None):
     
     if not response.ok:
         print(f"Status: {response.status_code}")
-        print(f"Body: {response.text}")
+        print(f"Body: {safe_text(response.text)}")
     
     response.raise_for_status()
     
@@ -51,9 +52,9 @@ def stream_run(project_id, thread_id, message, assistant_id=None):
                     break
                 try:
                     data = json.loads(data_str)
-                    print(json.dumps(data, indent=None))
+                    print(json.dumps(mask_secrets(data), indent=None, ensure_ascii=False))
                 except json.JSONDecodeError:
-                    print(f"Raw: {data_str}")
+                    print(f"Raw: {safe_text(data_str)}")
 
 def main():
     parser = argparse.ArgumentParser(description="Manage EpsimoAI Runs")

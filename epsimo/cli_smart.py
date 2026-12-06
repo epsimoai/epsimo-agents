@@ -6,6 +6,7 @@ import json
 import yaml
 from .client import EpsimoClient
 from .auth import get_token
+from .redact import mask_secrets
 
 
 # ---------------------------------------------------------------------------
@@ -188,7 +189,7 @@ def cmd_tools(args):
     tools = data.get("tools", data) if isinstance(data, dict) else data
 
     if getattr(args, "json", False):
-        print(json.dumps(tools, indent=2))
+        print(json.dumps(mask_secrets(tools), indent=2))
         return
 
     print(f"\n{'Name':<25} {'Type':<25} {'Description'}")
@@ -208,7 +209,7 @@ def cmd_tools_health(args):
         return
 
     if getattr(args, "json", False):
-        print(json.dumps(data, indent=2))
+        print(json.dumps(mask_secrets(data), indent=2))
         return
 
     status = data.get("status", "unknown")
