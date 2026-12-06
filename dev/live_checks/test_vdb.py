@@ -1,9 +1,13 @@
+"""Live check of the Virtual Database against the EpsimoAgents API (developer use).
+
+Run from the repository root: EPSIMO_TEST_PROJECT_ID=<id> python3 dev/live_checks/test_vdb.py
+"""
 import sys
 import os
 import json
 
-# Add parent dir to path to find epsimo package
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+# Repository root, to import the epsimo package
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from epsimo import EpsimoClient
 from epsimo.auth import get_token
@@ -11,8 +15,11 @@ from epsimo.auth import get_token
 def test_vdb():
     print("🧪 Testing Virtual Database via Threads...")
     
-    # Needs a real project and thread from the user's environment
-    PROJECT_ID = "cb323eb1-768e-4702-b7af-c73a1d6ce0e1"
+    # Needs a real project (with at least one assistant) in the signed-in account
+    PROJECT_ID = os.environ.get("EPSIMO_TEST_PROJECT_ID")
+    if not PROJECT_ID:
+        print("Set EPSIMO_TEST_PROJECT_ID to a project that has an assistant.")
+        return
     
     try:
         token = get_token()

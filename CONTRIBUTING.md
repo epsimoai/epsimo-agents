@@ -25,7 +25,7 @@ pip install -e .
 
 ```bash
 epsimo --version
-python3 verify_skill.py
+python3 -m pytest tests
 ```
 
 ---
@@ -43,7 +43,8 @@ epsimo-agents/
 │   └── resources/       # Resource-specific SDK clients
 ├── skills/epsimo-agents/ # Agent skill: SKILL.md, scripts/, references/
 ├── docs/                # Documentation
-└── tests/               # Test files
+├── tests/               # Offline unit tests
+└── dev/live_checks/     # Live checks against the API (not shipped)
 ```
 
 ---
@@ -76,18 +77,19 @@ Prefixes: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`
 Run the test suite before submitting:
 
 ```bash
-# Verify skill configuration
+# Offline unit tests (no account needed)
+python3 -m pytest tests        # or: npm test
+
+# Live checks against the API (require authentication; they create and delete
+# real projects, assistants and threads in your account)
 python3 verify_skill.py
-
-# Run E2E tests (requires authentication)
-python3 skills/epsimo-agents/scripts/test_all_skills.py
-
-# Test streaming
-python3 skills/epsimo-agents/scripts/test_streaming.py
-
-# Test Virtual DB
-python3 skills/epsimo-agents/scripts/test_vdb.py
+python3 dev/live_checks/verify_cli.py
+python3 dev/live_checks/test_all_skills.py
+python3 dev/live_checks/test_streaming.py
+EPSIMO_TEST_PROJECT_ID=<project id> python3 dev/live_checks/test_vdb.py
 ```
+
+Keep developer scripts out of `skills/epsimo-agents/`: everything in that folder is installed with the skill.
 
 ---
 

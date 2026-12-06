@@ -1,4 +1,8 @@
+"""Live end-to-end check of the epsimo CLI (developer use, not part of the skill).
 
+Creates a real project and assistant in the signed-in account.
+Run from the repository root after `epsimo auth`: python3 dev/live_checks/verify_cli.py
+"""
 import subprocess
 import sys
 import json
@@ -10,7 +14,7 @@ def run_command(cmd, capture_output=True):
     print(f"Running: {cmd}")
     # Add PYTHONPATH to find epsimo package
     env = os.environ.copy()
-    env["PYTHONPATH"] = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    env["PYTHONPATH"] = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     
     result = subprocess.run(cmd, shell=True, capture_output=capture_output, text=True, env=env)
     if result.returncode != 0:
