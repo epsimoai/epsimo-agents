@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "epsimo"
-version = "0.3.0"
+version = "0.3.6"
 description = "Epsimo AI Agent Framework CLI — build, deploy, and chat with AI assistants"
 readme = "README.md"
 license = {text = "MIT"}
