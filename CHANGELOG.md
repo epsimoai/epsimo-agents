@@ -18,6 +18,7 @@ All notable changes to the Epsimo CLI are documented here.
 - Script error messages name the running interpreter instead of `python3`; a missing `requests` prints how to run the script with `~/.epsimo/venv` or install it.
 - On Windows, output piped through a cp1252 console no longer crashes on emoji (`UnicodeEncodeError`), and `--json` output escapes non-ASCII characters there.
 - The offline tests run on Windows (UTF-8 reads, no POSIX mode checks).
+- `epsimo tui` exits 1 when there is no credential or the API rejects it (401), instead of exiting 0 or showing "Connected - no projects found".
 
 ---
 

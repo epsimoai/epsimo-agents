@@ -44,6 +44,7 @@ sys.path.insert(0, str(ROOT))
 sdk_auth = importlib.import_module("epsimo.auth")
 cli = importlib.import_module("epsimo.cli")
 cli_smart = importlib.import_module("epsimo.cli_smart")
+tui = importlib.import_module("epsimo.tui")
 
 
 def jwt(exp=4102444800, tag="CACHED"):
@@ -308,6 +309,32 @@ class CliTest(TempHome):
             code, _, err = self.run_cli(["run"], client)
         self.assertEqual(code, 1)
         self.assertIn("--project-id", err)
+
+    def test_tui_without_credentials_exit_1(self):
+        code, out, err = self.run_cli(["tui"])
+        self.assertEqual(code, 1)
+        self.assertIn("EPSIMO_API_KEY", err)
+
+    def test_tui_rejected_key_exit_1(self):
+        os.environ["EPSIMO_API_KEY"] = "invalid_test_key"
+        client = mock.Mock()
+        client.projects.list.side_effect = http_error(401, "Invalid token: Not enough segments")
+        with mock.patch.object(tui, "_client", return_value=client), \
+                mock.patch("builtins.input", side_effect=EOFError):
+            code, out, err = self.run_cli(["tui"])
+        self.assertEqual(code, 1)
+        self.assertIn("EPSIMO_API_KEY was rejected", err)
+        self.assertNotIn("Connected", out)
+
+    def test_tui_quit_exit_0(self):
+        os.environ["EPSIMO_API_KEY"] = API_KEY
+        client = mock.Mock()
+        client.projects.list.return_value = [{"project_id": "p1", "name": "Demo"}]
+        with mock.patch.object(tui, "_client", return_value=client), \
+                mock.patch("builtins.input", side_effect=EOFError):
+            code, out, _ = self.run_cli(["tui"])
+        self.assertEqual(code, 0)
+        self.assertIn("Connected", out)
 
 
 class ScriptTest(TempHome):
