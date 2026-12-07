@@ -53,6 +53,29 @@ API_BASE_URL = os.environ.get("EPSIMO_API_URL", "https://backend2.epsimoagents.c
 TOKEN_FILE = Path.home() / ".epsimo_token"
 
 
+def stdin_is_terminal():
+    """True when stdin is an interactive terminal.
+
+    On Windows sys.stdin.isatty() is also True for NUL (stdin redirected from NUL),
+    so check that the handle is a real console there.
+    """
+    try:
+        if not sys.stdin or not sys.stdin.isatty():
+            return False
+    except (AttributeError, ValueError):
+        return False
+    if os.name != "nt":
+        return True
+    try:
+        import ctypes
+        import msvcrt
+        mode = ctypes.c_uint32()
+        handle = msvcrt.get_osfhandle(sys.stdin.fileno())
+        return bool(ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)))
+    except Exception:
+        return True
+
+
 def setup_stdio():
     """Replace characters the console or pipe cannot encode (e.g. emoji on a Windows
     cp1252 pipe) instead of failing with UnicodeEncodeError."""
@@ -253,7 +276,7 @@ def perform_login(email, password, attempt_signup_on_fail=False):
     except requests.exceptions.HTTPError as e:
         print(f"❌ Login failed: {e}")
         # If UNAUTHORIZED, it might mean user doesn't exist OR bad password.
-        if attempt_signup_on_fail:
+        if attempt_signup_on_fail and stdin_is_terminal():
              print("\nUser might not exist or password is wrong.")
              
              # Check if we should use GUI for prompt
@@ -298,6 +321,10 @@ if __name__ == "__main__":
         if not email:
             if use_modal and sys.platform == 'darwin':
                 email = get_input_via_applescript("Enter your Epsimo Email:")
+            elif not stdin_is_terminal():
+                print("Error: no email given, and there is no terminal to ask for it. "
+                      "Pass --email or set EPSIMO_EMAIL.", file=sys.stderr)
+                sys.exit(1)
             else:
                 email = input("Email: ")
         
@@ -310,6 +337,11 @@ if __name__ == "__main__":
                 password = os.environ['EPSIMO_PASSWORD']
             elif use_modal and sys.platform == 'darwin':
                 password = get_input_via_applescript("Enter your Epsimo Password:", hidden=True)
+            elif not stdin_is_terminal():
+                # On Windows getpass reads the console, not stdin: it would wait forever.
+                print("Error: no password given, and there is no terminal to ask for it. "
+                      "Use --password-stdin or set EPSIMO_PASSWORD.", file=sys.stderr)
+                sys.exit(1)
             else:
                 password = getpass.getpass("Password: ")
         
@@ -323,7 +355,10 @@ if __name__ == "__main__":
             if use_modal:
                 os.environ["USE_GUI_PROMPT"] = "1"
             perform_login(email, password, attempt_signup_on_fail=True)
-        except Exception:
+        except requests.exceptions.HTTPError:
+            sys.exit(1)  # perform_login printed the error
+        except Exception as e:
+            print(f"Error: login failed: {e}", file=sys.stderr)
             sys.exit(1)
             
     else:

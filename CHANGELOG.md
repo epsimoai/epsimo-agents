@@ -19,6 +19,7 @@ All notable changes to the Epsimo CLI are documented here.
 - On Windows, output piped through a cp1252 console no longer crashes on emoji (`UnicodeEncodeError`), and `--json` output escapes non-ASCII characters there.
 - The offline tests run on Windows (UTF-8 reads, no POSIX mode checks).
 - `epsimo tui` exits 1 when there is no credential or the API rejects it (401), instead of exiting 0 or showing "Connected - no projects found".
+- Without a terminal (stdin piped, or redirected from NUL on Windows), `epsimo auth` and `scripts/auth.py login` say what to pass instead of failing with `EOF when reading a line` or a traceback, and `scripts/auth.py login` no longer waits forever for a password (on Windows `getpass` reads the console, not stdin). They never offer the sign-up prompt then. A failed login that is not an HTTP error (e.g. the host cannot be reached) is reported instead of exiting 1 with no message.
 
 ---
 

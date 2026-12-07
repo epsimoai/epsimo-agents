@@ -130,9 +130,36 @@ def get_input_via_applescript(prompt, hidden=False):
     except subprocess.CalledProcessError:
         return None
 
+def stdin_is_terminal():
+    """True when stdin is an interactive terminal.
+
+    On Windows sys.stdin.isatty() is also True for NUL (stdin redirected from NUL),
+    so check that the handle is a real console there.
+    """
+    try:
+        if not sys.stdin or not sys.stdin.isatty():
+            return False
+    except (AttributeError, ValueError):
+        return False
+    if os.name != "nt":
+        return True
+    try:
+        import ctypes
+        import msvcrt
+        mode = ctypes.c_uint32()
+        handle = msvcrt.get_osfhandle(sys.stdin.fileno())
+        return bool(ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)))
+    except Exception:
+        return True
+
+
 def login_interactive():
     """Interactive login flow."""
     use_modal = os.environ.get("USE_GUI_PROMPT") == "1"
+    if not stdin_is_terminal() and not (use_modal and sys.platform == 'darwin'):
+        raise RuntimeError("epsimo auth needs a terminal to ask for the email and password. "
+                           "Without one, set EPSIMO_API_KEY (or EPSIMO_EMAIL and EPSIMO_PASSWORD) "
+                           "and run the command you need directly.")
     
     email = None
     if use_modal and sys.platform == 'darwin':

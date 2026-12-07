@@ -310,6 +310,13 @@ class CliTest(TempHome):
         self.assertEqual(code, 1)
         self.assertIn("--project-id", err)
 
+    def test_auth_without_terminal_exit_1(self):
+        with mock.patch.object(sys, "stdin", io.StringIO("")):
+            code, _, err = self.run_cli(["auth"])
+        self.assertEqual(code, 1)
+        self.assertIn("needs a terminal", err)
+        self.assertIn("EPSIMO_API_KEY", err)
+
     def test_tui_without_credentials_exit_1(self):
         code, out, err = self.run_cli(["tui"])
         self.assertEqual(code, 1)
@@ -458,6 +465,45 @@ class InterpreterHintTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("pip install requests", result.stderr)
         self.assertIn(".epsimo", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+
+@unittest.skipIf(getattr(requests, "Session", None) is None, "needs the real requests package")
+class ScriptLoginWithoutTerminalTest(TempHome):
+    """scripts/auth.py login run by an agent: stdin is not a terminal."""
+
+    def login(self, argv, stdin=None):
+        env = dict(os.environ, EPSIMO_API_URL="http://127.0.0.1:9", PYTHONIOENCODING="utf-8")
+        return subprocess.run([sys.executable, str(SCRIPTS / "auth.py"), "login"] + argv, env=env,
+                              input=stdin, stdin=None if stdin is not None else subprocess.DEVNULL,
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+
+    def test_no_email_exit_1_without_traceback(self):
+        result = self.login([])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("--email", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_no_password_does_not_wait_for_the_console(self):
+        result = self.login(["--email", "nobody@example.invalid"])  # getpass would block on Windows
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("--password-stdin", result.stderr)
+
+    def test_network_error_is_reported(self):
+        result = self.login(["--email", "nobody@example.invalid", "--password-stdin"], stdin="not-a-password\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("login failed", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    @unittest.skipIf(not hasattr(sys.modules.get("yaml"), "safe_load"), "needs the real pyyaml package")
+    def test_epsimo_auth_with_stdin_from_nul(self):
+        # On Windows isatty() is True for NUL; the CLI must still see that there is no terminal.
+        env = dict(os.environ, EPSIMO_API_URL="http://127.0.0.1:9", PYTHONIOENCODING="utf-8")
+        result = subprocess.run([sys.executable, "-m", "epsimo", "auth"], cwd=str(ROOT), env=env,
+                                stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
+                                errors="replace", timeout=60)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("needs a terminal", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
 
 
