@@ -20,6 +20,7 @@ All notable changes to the Epsimo CLI are documented here.
 - The offline tests run on Windows (UTF-8 reads, no POSIX mode checks).
 - `epsimo tui` exits 1 when there is no credential or the API rejects it (401), instead of exiting 0 or showing "Connected - no projects found".
 - Without a terminal (stdin piped, or redirected from NUL on Windows), `epsimo auth` and `scripts/auth.py login` say what to pass instead of failing with `EOF when reading a line` or a traceback, and `scripts/auth.py login` no longer waits forever for a password (on Windows `getpass` reads the console, not stdin). They never offer the sign-up prompt then. A failed login that is not an HTTP error (e.g. the host cannot be reached) is reported instead of exiting 1 with no message.
+- `install.ps1` stopped in Windows PowerShell 5.1 at the pip upgrade ("To modify pip, please run ... python -m pip", a terminating error under `$ErrorActionPreference = "Stop"`), before installing epsimo. It now upgrades pip with `python -m pip`, does not stop on pip's stderr, and exits 1 if the package install fails.
 
 ---
 

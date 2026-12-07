@@ -507,6 +507,18 @@ class ScriptLoginWithoutTerminalTest(TempHome):
         self.assertNotIn("Traceback", result.stderr)
 
 
+class InstallerTest(unittest.TestCase):
+    def test_install_ps1_pip_steps_work_in_windows_powershell(self):
+        # Windows PowerShell 5.1 with $ErrorActionPreference = "Stop" turns redirected native stderr
+        # into a terminating error, and pip.exe cannot upgrade itself: the installer stopped there.
+        text = (ROOT / "install.ps1").read_text(encoding="utf-8")
+        self.assertNotIn("$PipExe", text)
+        pip_upgrade = text.index("-m pip install --quiet --upgrade pip")
+        self.assertLess(text.rindex('$ErrorActionPreference = "Continue"', 0, pip_upgrade), pip_upgrade)
+        self.assertIn("$PipExit = $LASTEXITCODE", text)
+        self.assertIn("if ($PipExit -ne 0 -or -not (Test-Path $EpsimoBin))", text)
+
+
 class ReleaseMetadataTest(unittest.TestCase):
     def test_versions_match(self):
         version = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
