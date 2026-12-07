@@ -4,6 +4,23 @@ All notable changes to the Epsimo CLI are documented here.
 
 ---
 
+## [Unreleased]
+
+### Changed
+- One credential order in the SDK, every `epsimo` command and the skill's helper scripts: `EPSIMO_API_KEY`, then the unexpired token cached in `~/.epsimo_token`, then a login with `EPSIMO_EMAIL`/`EPSIMO_PASSWORD` (the SDK's `api_key` argument comes first). Before, the CLI used a cached token before `EPSIMO_API_KEY` and the scripts ignored `EPSIMO_API_KEY`.
+- `epsimo whoami` reads the email from `/auth/user-info` and works with an API key; it also shows where the credential comes from (never its value).
+- Every error exits with a non-zero status, in the CLI and the scripts. `epsimo credits` and `epsimo db` without a subcommand print their own help and exit 2. API error bodies go to stderr.
+- `scripts/credits.py buy` creates the checkout on the API host (`EPSIMO_API_URL`, default `https://backend2.epsimoagents.com`) instead of `https://api.epsimoagents.com`.
+- `bin/epsimo.js` (npm) looks for Python 3.8+ as `py -3`, `python`, `python3` on Windows (`python3`, `python` elsewhere, or `EPSIMO_PYTHON`), and says how to install `requests`/`pyyaml` when they are missing.
+- `pyproject.toml` and `.claude-plugin/plugin.json` say 0.3.6, like `package.json`.
+
+### Fixed
+- Script error messages name the running interpreter instead of `python3`; a missing `requests` prints how to run the script with `~/.epsimo/venv` or install it.
+- On Windows, output piped through a cp1252 console no longer crashes on emoji (`UnicodeEncodeError`), and `--json` output escapes non-ASCII characters there.
+- The offline tests run on Windows (UTF-8 reads, no POSIX mode checks).
+
+---
+
 ## [0.3.6] - 2026-12-06
 
 Fixes from the security review of the skill on skills.sh (Snyk and Agent Trust Hub).

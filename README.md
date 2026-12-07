@@ -94,11 +94,13 @@ npx skills add epsimoai/epsimo-agents
 
 | Variable | Status | Where to get it |
 | --- | --- | --- |
-| `EPSIMO_API_KEY` | Recommended | Read only by the Python SDK (`EpsimoClient()`), which sends it as an `Authorization: Bearer` token; if it is not set, the SDK uses the token cached in `~/.epsimo_token`. The `epsimo` CLI and the helper scripts do not read it |
+| `EPSIMO_API_KEY` | Recommended | An EpsimoAgents API key (`epsimo_...`). The Python SDK, the `epsimo` CLI and the helper scripts send it as an `Authorization: Bearer` token |
 | `EPSIMO_EMAIL`, `EPSIMO_PASSWORD` | Optional alternative to `EPSIMO_API_KEY` | Your EpsimoAgents account email and password. `epsimo auth` uses them to log in and caches a token in `~/.epsimo_token` |
 | `EPSIMO_API_URL` | Optional | API base URL; set it only to target another API |
 
-Create an EpsimoAgents account at https://chat2.epsimoagents.com/login; new accounts get 100 threads. To get an API key, open the account menu, then API and access (https://chat2.epsimoagents.com/settings/api), create a key and copy it; it is shown only once. The `epsimo` CLI and the helper scripts sign in with `EPSIMO_EMAIL` and `EPSIMO_PASSWORD` (`epsimo auth`, or `python3 scripts/auth.py login` from the skill directory). Keep keys and passwords out of chats, prompts and commits.
+Create an EpsimoAgents account at https://chat2.epsimoagents.com/login; new accounts get 100 threads. To get an API key, open the account menu, then API and access (https://chat2.epsimoagents.com/settings/api), create a key and copy it; it is shown only once. Keep keys and passwords out of chats, prompts and commits.
+
+The SDK, the `epsimo` CLI and the helper scripts use the same order: `EPSIMO_API_KEY`, then the token cached in `~/.epsimo_token` by `epsimo auth` (or `scripts/auth.py login` from the skill directory), then a login with `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`. Project-restricted keys (`epsimopk_...`) cannot call `/projects/*`, which these tools need; use a normal key.
 
 ### Sample prompt
 
@@ -136,11 +138,35 @@ Install as a skill for Claude Code, Cursor, Cline, Windsurf, and 30+ other AI co
 npx skills add epsimoai/epsimo-agents
 ```
 
-### npm (Global)
+### npm (Global, recommended)
+
+Needs Node.js 14+ and Python 3.8+.
 
 ```bash
 npm install -g epsimo-cli@0.3.6
 ```
+
+npm does not install the Python packages: if `requests` or `pyyaml` is missing, run `python3 -m pip install "requests>=2.28.0" "pyyaml>=6.0"` (Windows: `py -3 -m pip install ...`). epsimo-cli 0.3.6 starts Python as `python3`, which on Windows is usually the Microsoft Store stub ("Python was not found"); on Windows use the installer script below until a later npm release, which tries `py -3`, `python` and `python3`.
+
+### Installer scripts (macOS / Linux / Windows)
+
+The installers need git and Python 3.8+. Do not pipe `install.sh` or `install.ps1` from the network into a shell. Download the file from the release tag, read it, then run it:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.6/install.sh
+less install.sh
+EPSIMO_VERSION=v0.3.6 bash install.sh
+```
+
+Windows (PowerShell):
+
+```powershell
+Invoke-WebRequest -UseBasicParsing -OutFile install.ps1 https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.6/install.ps1
+notepad install.ps1
+$env:EPSIMO_VERSION = "v0.3.6"; powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+The installer clones the release tag in `EPSIMO_VERSION` (default: the release it ships with), never a branch, into `~/.epsimo/repo`, and installs it in the virtual environment `~/.epsimo/venv`.
 
 ### Python (from source)
 
@@ -152,20 +178,6 @@ cd epsimo-agents
 git checkout v0.3.6
 pip install .
 ```
-
-### Installer scripts (macOS / Linux / Windows)
-
-Do not pipe `install.sh` or `install.ps1` from the network into a shell. Download the file from a release tag, read it, then run it:
-
-```bash
-curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.6/install.sh
-less install.sh
-EPSIMO_VERSION=v0.3.6 bash install.sh
-```
-
-The installer clones the release tag in `EPSIMO_VERSION` (default: the release it ships with), never a branch.
-
-**Requirements:** Python 3.8+, Node.js 14+ (for npm install)
 
 ---
 
@@ -290,7 +302,7 @@ See [docs/tui-guide.md](docs/tui-guide.md) for the full TUI reference.
 ```python
 from epsimo import EpsimoClient
 
-# Initialize (uses ~/.epsimo_token or EPSIMO_API_KEY env var)
+# Initialize (uses EPSIMO_API_KEY, else the token in ~/.epsimo_token)
 client = EpsimoClient()
 
 # Or with explicit token
