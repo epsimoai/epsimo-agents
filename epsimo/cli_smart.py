@@ -5,7 +5,7 @@ import os
 import json
 import yaml
 from .client import EpsimoClient
-from .auth import get_token
+from .auth import get_token, api_key_from_env
 from .redact import mask_secrets
 
 
@@ -13,11 +13,56 @@ from .redact import mask_secrets
 # Helpers
 # ---------------------------------------------------------------------------
 
+NO_CREDENTIALS = ("Not logged in. Set EPSIMO_API_KEY in your environment, "
+                  "or run 'epsimo auth' (or set EPSIMO_EMAIL and EPSIMO_PASSWORD).")
+
+
+def _setup_stdio():
+    """Keep output from crashing when the console or pipe cannot encode emoji.
+
+    On Windows, piped output uses the ANSI code page (e.g. cp1252); characters it
+    cannot encode are replaced instead of raising UnicodeEncodeError.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
+def _ascii_json():
+    """True when stdout is not UTF-8: JSON output then escapes non-ASCII (lossless)."""
+    encoding = getattr(sys.stdout, "encoding", None)  # None for in-memory streams (str, no encoding)
+    return bool(encoding) and encoding.lower().replace("-", "").replace("_", "") != "utf8"
+
+
+def _status_of(exc):
+    """HTTP status code of a requests.HTTPError, else None."""
+    response = getattr(exc, "response", None)
+    return getattr(response, "status_code", None)
+
+
+def _fail(message, code=1):
+    """Print an error to stderr and return the exit code for main().
+
+    When the exception being handled is a 401, add a hint about the credential in use.
+    """
+    print(f"❌ {message}", file=sys.stderr)
+    if _status_of(sys.exc_info()[1]) == 401:
+        if api_key_from_env():
+            print("   EPSIMO_API_KEY was rejected. Check the key, or create a new one at "
+                  "https://chat2.epsimoagents.com/settings/api.", file=sys.stderr)
+        else:
+            print("   The login token was rejected. Run 'epsimo auth --force', or set EPSIMO_API_KEY.",
+                  file=sys.stderr)
+    return code
+
+
 def _make_client(args):
     """Build an EpsimoClient, honouring --base-url."""
     token = get_token()
     if not token:
-        print("❌ Not logged in. Run 'epsimo auth' first.")
+        _fail(NO_CREDENTIALS)
         sys.exit(1)
     base_url = getattr(args, "base_url", None)
     return EpsimoClient(api_key=token, base_url=base_url)
@@ -49,7 +94,8 @@ def _pick(items, label, name_key="name", id_key=None):
                 return items[idx]
         except (ValueError, EOFError, KeyboardInterrupt):
             print()
-            sys.exit(0)
+            _fail(f"No {label} selected. Pass --{label}-id to skip the picker.")
+            sys.exit(1)
         print(f"  Invalid choice. Enter 1-{len(items)}.")
 
 
@@ -69,7 +115,7 @@ def _get_smart_context(args, tool_overrides=None):
     if not project_id:
         projects = client.projects.list()
         if not projects:
-            print("❌ No projects found. Run 'epsimo init' to create one.")
+            _fail("No projects found. Run 'epsimo init' to create one.")
             sys.exit(1)
         picked = _pick(projects, "project")
         project_id = picked["project_id"]
@@ -183,8 +229,7 @@ def cmd_tools(args):
     try:
         data = client.request("GET", "/tools/")
     except Exception as e:
-        print(f"❌ Failed to list tools: {e}")
-        return
+        return _fail(f"Failed to list tools: {e}")
 
     tools = data.get("tools", data) if isinstance(data, dict) else data
 
@@ -205,8 +250,7 @@ def cmd_tools_health(args):
     try:
         data = client.request("GET", f"/health/tool/{args.tool_type}")
     except Exception as e:
-        print(f"❌ Failed to check tool health: {e}")
-        return
+        return _fail(f"Failed to check tool health: {e}")
 
     if getattr(args, "json", False):
         print(json.dumps(mask_secrets(data), indent=2))
@@ -219,6 +263,7 @@ def cmd_tools_health(args):
         print(f"   {data['message']}")
     if data.get("error"):
         print(f"   Error: {data['error']}")
+    return 0 if status == "healthy" else 1
 
 
 # ---------------------------------------------------------------------------
@@ -291,8 +336,7 @@ def cmd_exec(args):
             code = f.read()
 
     if not code:
-        print("❌ No code provided. Pass code as argument or use --file.")
-        return
+        return _fail("No code provided. Pass code as argument or use --file.", code=2)
 
     ctx = _get_smart_context(args)
     print(f"⚡ Executing code…\n")

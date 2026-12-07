@@ -39,10 +39,35 @@ def _is_token_expired(token):
         return True
 
 
+def api_key_from_env():
+    """The EPSIMO_API_KEY environment variable, or None when it is unset or blank."""
+    key = os.environ.get("EPSIMO_API_KEY", "").strip()
+    return key or None
+
+
 def get_token():
-    """Retrieve a valid JWT token, refreshing if necessary."""
-    
-    # Check if token file exists
+    """Return the credential to send as a Bearer token, or None.
+
+    Order: EPSIMO_API_KEY, then the unexpired token cached in ~/.epsimo_token by
+    `epsimo auth`, then a fresh login with EPSIMO_EMAIL and EPSIMO_PASSWORD.
+    """
+    key = api_key_from_env()
+    if key:
+        return key
+
+    token = get_cached_token()
+    if token:
+        return token
+
+    if os.environ.get("EPSIMO_EMAIL") and os.environ.get("EPSIMO_PASSWORD"):
+        return perform_login(os.environ.get("EPSIMO_EMAIL"), os.environ.get("EPSIMO_PASSWORD"))
+
+    # Return None instead of raising Error to let caller handle it (e.g. prompt login)
+    return None
+
+
+def get_cached_token():
+    """The unexpired token cached by an earlier login, or None."""
     if TOKEN_FILE.exists():
         try:
             # Files written before 0600 was enforced may be readable by other users.
@@ -55,14 +80,8 @@ def get_token():
                 token = data.get('access_token') or data.get('token') or data.get('jwt_token')
                 if token and not _is_token_expired(token):
                     return token
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, OSError, AttributeError):
             pass
-            
-    # Try logging in with env vars if file doesn't exist/is invalid
-    if os.environ.get("EPSIMO_EMAIL") and os.environ.get("EPSIMO_PASSWORD"):
-        return perform_login(os.environ.get("EPSIMO_EMAIL"), os.environ.get("EPSIMO_PASSWORD"))
-
-    # Return None instead of raising Error to let caller handle it (e.g. prompt login)
     return None
 
 def perform_signup(email, password):

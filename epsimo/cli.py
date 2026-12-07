@@ -6,36 +6,63 @@ import json
 import yaml
 from .client import EpsimoClient
 from .redact import mask_secrets
-from .auth import login_interactive, get_token
-from .cli_smart import cmd_chat, cmd_exec, cmd_search, cmd_tools, cmd_tools_health, _pick
+from .auth import login_interactive, get_token, get_cached_token, api_key_from_env, TOKEN_FILE
+from .cli_smart import (cmd_chat, cmd_exec, cmd_search, cmd_tools, cmd_tools_health, _pick,
+                        _fail, _status_of, _ascii_json, _setup_stdio, NO_CREDENTIALS)
 from .tui import cmd_tui
 
+
+def _client():
+    """EpsimoClient with the credential from get_token(); raises when there is none."""
+    token = get_token()
+    if not token:
+        raise RuntimeError(NO_CREDENTIALS)
+    return EpsimoClient(api_key=token)
+
+
+def _credential_label():
+    """Where the credential in use comes from (never the value itself)."""
+    key = api_key_from_env()
+    if key:
+        kind = "project-restricted API key" if key.startswith("epsimopk_") else "API key"
+        return f"EPSIMO_API_KEY ({kind})"
+    return f"login token cached in {TOKEN_FILE}"
+
+
 def cmd_whoami(args):
-    """Show current user info."""
+    """Show the signed-in account and its thread usage."""
     print("👤 Fetching user info...")
+    token = get_token()
+    if not token:
+        return _fail(NO_CREDENTIALS)
+
+    client = EpsimoClient(api_key=token)
     try:
-        token = get_token()
-        if not token:
-            print("❌ Not logged in. Use 'epsimo auth'.")
-            return
-            
-        client = EpsimoClient(api_key=token)
-        # Using a guessed endpoint from auth scripts (thread-info is a proxy for profile info sometimes)
-        # Or better check if there is a profile endpoint?
-        # api.d.ts doesn't explicitly show /auth/whoami, but /auth/thread-info is available
-        info = client.request("GET", "/auth/thread-info")
-        print(f"Logged in as: {info.get('email', 'Unknown User')}")
-        print(f"Threads Used: {info.get('thread_counter')}/{info.get('thread_max')}")
-        
+        user = client.request("GET", "/auth/user-info", quiet=True)
     except Exception as e:
-        print(f"❌ Failed to fetch user info: {e}")
+        if _status_of(e) != 403:
+            return _fail(f"Failed to fetch user info: {e}")
+        # Project-restricted keys (epsimopk_) may only call thread, run and assistant routes.
+        user = None
+
+    if user:
+        print(f"Logged in as: {user.get('email') or user.get('user_id') or 'unknown'}")
+    else:
+        print("Logged in as: (not available: this key is limited to one project)")
+    print(f"Credential:   {_credential_label()}")
+
+    try:
+        info = client.request("GET", "/auth/thread-info", quiet=True)
+        print(f"Threads Used: {info.get('thread_counter')}/{info.get('thread_max')}")
+    except Exception as e:
+        print(f"Threads Used: unknown ({e})")
+    return 0
 
 def cmd_balance(args):
     """Check the current thread and credit balance."""
     print("💳 Checking balance...")
     try:
-        token = get_token()
-        client = EpsimoClient(api_key=token)
+        client = _client()
         data = client.credits.get_balance()
         
         thread_count = data.get("thread_counter", 0)
@@ -49,15 +76,14 @@ def cmd_balance(args):
         print("======================\n")
             
     except Exception as e:
-        print(f"❌ Failed to check balance: {e}")
+        return _fail(f"Failed to check balance: {e}")
 
 def cmd_buy(args):
     """Create a checkout session to buy credits."""
     print(f"🛒 Preparing purchase of {args.quantity} credits...")
 
     try:
-        token = get_token()
-        client = EpsimoClient(api_key=token)
+        client = _client()
         data = client.credits.create_checkout_session(args.quantity)
         
         checkout_url = data.get("url")
@@ -65,43 +91,45 @@ def cmd_buy(args):
             print("\n✅ Checkout session created!")
             print(f"Complete your purchase here:\n\n{checkout_url}\n")
         else:
-            print("❌ No checkout URL returned from server.")
+            return _fail("No checkout URL returned from server.")
             
     except Exception as e:
-        print(f"❌ Failed to create checkout session: {e}")
+        return _fail(f"Failed to create checkout session: {e}")
 
 def cmd_auth(args):
     """Handle authentication."""
     print("🔐 Authenticating Epsimo CLI...")
-    
-    # Check if we should skip login if already valid
-    token = get_token()
-    if token and not args.force:
+    if api_key_from_env():
+        print("ℹ️  EPSIMO_API_KEY is set: commands use it before any login token. "
+              "Unset it to use the login from 'epsimo auth'.")
+
+    # Skip the login when a valid login token is already cached
+    before = get_cached_token()
+    if before and not args.force:
         print("✅ Already logged in. Use 'epsimo auth --force' to re-authenticate.")
-        return
-    
+        return 0
+
     try:
         login_interactive()
-        token = get_token()
-        if token:
-            print(f"✅ Successfully logged in!")
-        else:
-            print("❌ Login failed (no token found).")
     except Exception as e:
-        print(f"❌ Error during auth: {e}")
+        return _fail(f"Error during auth: {e}")
+    after = get_cached_token()
+    if after and after != before:  # login_interactive reports its own errors and returns
+        print("✅ Successfully logged in!")
+        return 0
+    return _fail("Login failed (no token found).")
 
 def cmd_projects(args):
     """List projects."""
     if not args.json:
         print("📁 Fetching projects...")
     try:
-        token = get_token()
-        client = EpsimoClient(api_key=token)
+        client = _client()
         projects = client.projects.list()
         
         if args.json:
             # Project objects carry project access tokens: masked unless --show-secrets.
-            print(json.dumps(projects if args.show_secrets else mask_secrets(projects), ensure_ascii=False))
+            print(json.dumps(projects if args.show_secrets else mask_secrets(projects), ensure_ascii=_ascii_json()))
             return
 
         if not projects:
@@ -114,22 +142,21 @@ def cmd_projects(args):
             print(f"{p['project_id']:<40} | {p['name']:<20}")
             
     except Exception as e:
-        if not args.json:
-            print(f"❌ Failed to fetch projects: {e}")
-        else:
+        if args.json:
             print(json.dumps({"error": str(e)}))
+            return 1
+        return _fail(f"Failed to fetch projects: {e}")
 
 def cmd_assistants(args):
     """List assistants in a project."""
     if not args.json:
         print(f"🤖 Fetching assistants for project {args.project_id}...")
     try:
-        token = get_token()
-        client = EpsimoClient(api_key=token)
+        client = _client()
         assistants = client.assistants.list(args.project_id)
         
         if args.json:
-            print(json.dumps(assistants if args.show_secrets else mask_secrets(assistants), ensure_ascii=False))
+            print(json.dumps(assistants if args.show_secrets else mask_secrets(assistants), ensure_ascii=_ascii_json()))
             return
 
         if not assistants:
@@ -142,17 +169,16 @@ def cmd_assistants(args):
             print(f"{a['assistant_id']:<40} | {a['name']:<20}")
             
     except Exception as e:
-        if not args.json:
-            print(f"❌ Failed to fetch assistants: {e}")
-        else:
+        if args.json:
             print(json.dumps({"error": str(e)}))
+            return 1
+        return _fail(f"Failed to fetch assistants: {e}")
 
 def cmd_threads(args):
     """List threads in a project."""
     print(f"🧵 Fetching threads for project {args.project_id}...")
     try:
-        token = get_token()
-        client = EpsimoClient(api_key=token)
+        client = _client()
         threads = client.threads.list(args.project_id)
         
         if not threads:
@@ -165,7 +191,7 @@ def cmd_threads(args):
             print(f"{t['thread_id']:<40} | {t['name']:<20}")
             
     except Exception as e:
-        print(f"❌ Failed to fetch threads: {e}")
+        return _fail(f"Failed to fetch threads: {e}")
 
 def cmd_init(args):
     """Initialize a new Epsimo project in the current directory."""
@@ -184,11 +210,12 @@ def cmd_init(args):
             print("🔐 Authentication required.")
             login_interactive()
             token = get_token()
-        
+        if not token:
+            return _fail(NO_CREDENTIALS)
+
         client = EpsimoClient(api_key=token)
     except Exception as e:
-        print(f"❌ Auth failed: {e}")
-        return
+        return _fail(f"Auth failed: {e}")
 
     # 2. Project Selection/Creation
     project_name = args.name or os.path.basename(os.getcwd())
@@ -200,8 +227,7 @@ def cmd_init(args):
         project_id = project["project_id"]
         print(f"✅ Project Created: {project_id}")
     except Exception as e:
-        print(f"❌ Failed to create project: {e}")
-        return
+        return _fail(f"Failed to create project: {e}")
 
     # 3. Generate epsimo.yaml
     config = {
@@ -228,36 +254,31 @@ def cmd_init(args):
         print(f"2. Run 'epsimo deploy' to sync changes (coming soon).")
         print(f"3. Chat with your assistant: 'epsimo run --project-id {project_id} --assistant-id <ID>'")
     except Exception as e:
-        print(f"❌ Failed to write epsimo.yaml: {e}")
+        return _fail(f"Failed to write epsimo.yaml: {e}")
 
 def cmd_deploy(args):
     """Deploy configuration from epsimo.yaml to the platform."""
     print("🚀 Deploying configuration...")
     
     if not os.path.exists("epsimo.yaml"):
-        print("❌ epsimo.yaml not found. Run 'epsimo init' first.")
-        return
+        return _fail("epsimo.yaml not found. Run 'epsimo init' first.")
 
     # 1. Load config
     try:
         with open("epsimo.yaml", "r") as f:
             config = yaml.safe_load(f)
     except Exception as e:
-        print(f"❌ Failed to load epsimo.yaml: {e}")
-        return
+        return _fail(f"Failed to load epsimo.yaml: {e}")
 
     project_id = config.get("project_id")
     if not project_id:
-        print("❌ project_id missing in epsimo.yaml")
-        return
+        return _fail("project_id missing in epsimo.yaml")
 
     # 2. Auth & Client
     try:
-        token = get_token()
-        client = EpsimoClient(api_key=token)
+        client = _client()
     except Exception as e:
-        print(f"❌ Auth failed: {e}")
-        return
+        return _fail(f"Auth failed: {e}")
 
     # 3. Process Assistants
     assistants_config = config.get("assistants", [])
@@ -301,14 +322,13 @@ def cmd_deploy(args):
         print("✅ Deployment complete!")
         
     except Exception as e:
-        print(f"❌ Deployment failed: {e}")
+        return _fail(f"Deployment failed: {e}")
 
 def cmd_db(args):
     """Query the structured state (virtual database) of a thread."""
     print(f"📊 Querying Virtual Database for thread {args.thread_id}...")
     try:
-        token = get_token()
-        client = EpsimoClient(api_key=token)
+        client = _client()
         state = client.threads.get_state(args.project_id, args.thread_id)
         
         # The state typically has 'values' which is our DB
@@ -323,7 +343,7 @@ def cmd_db(args):
         print("============================\n")
             
     except Exception as e:
-        print(f"❌ Failed to query database: {e}")
+        return _fail(f"Failed to query database: {e}")
 
 def cmd_db_set(args):
     """Set a value in the thread's virtual database."""
@@ -335,13 +355,12 @@ def cmd_db_set(args):
         except (json.JSONDecodeError, ValueError):
             val = args.value
             
-        token = get_token()
-        client = EpsimoClient(api_key=token)
+        client = _client()
         client.threads.set_state(args.project_id, args.thread_id, {args.key: val})
         print("✅ State updated successfully.")
             
     except Exception as e:
-        print(f"❌ Failed to update database: {e}")
+        return _fail(f"Failed to update database: {e}")
 
 def cmd_create(args):
     """Scaffold a new Epsimo MVP project."""
@@ -352,16 +371,14 @@ def cmd_create(args):
     print(f"🏗️  Creating new Epsimo MVP project: {project_name}...")
     
     if os.path.exists(target_dir):
-        print(f"❌ Directory {project_slug} already exists.")
-        return
+        return _fail(f"Directory {project_slug} already exists.")
 
     # Path to templates inside the skill
     base_dir = os.path.dirname(os.path.abspath(__file__))
     template_dir = os.path.join(base_dir, "templates", "next-mvp")
     
     if not os.path.exists(template_dir):
-        print(f"❌ Template directory not found at {template_dir}")
-        return
+        return _fail(f"Template directory not found at {template_dir}")
 
     try:
         os.makedirs(target_dir)
@@ -414,7 +431,7 @@ def cmd_create(args):
         print("5. npm run dev")
         
     except Exception as e:
-        print(f"❌ Failed to create project: {e}")
+        return _fail(f"Failed to create project: {e}")
 
 
 
@@ -422,19 +439,16 @@ def cmd_run(args):
     """Run an interactive chat with an assistant."""
     # 1. Initialize Client
     try:
-        token = get_token()
-        client = EpsimoClient(api_key=token)
+        client = _client()
     except Exception as e:
-        print(f"❌ Auth failed: {e}. Try 'epsimo auth'.")
-        return
+        return _fail(f"Auth failed: {e}. Try 'epsimo auth'.")
 
     # 2. Resolve project
     project_id = getattr(args, "project_id", None)
     if not project_id:
         projects = client.projects.list()
         if not projects:
-            print("❌ No projects found. Run 'epsimo init' to create one.")
-            return
+            return _fail("No projects found. Run 'epsimo init' to create one.")
         picked = _pick(projects, "project")
         if not picked:
             return
@@ -445,8 +459,7 @@ def cmd_run(args):
     if not assistant_id:
         assistants = client.assistants.list(project_id)
         if not assistants:
-            print("❌ No assistants found in this project.")
-            return
+            return _fail("No assistants found in this project.")
         picked = _pick(assistants, "assistant")
         if not picked:
             return
@@ -460,8 +473,7 @@ def cmd_run(args):
         thread = client.threads.create(project_id, "CLI Session", assistant_id)
         thread_id = thread["thread_id"]
     except Exception as e:
-        print(f"❌ Failed to create thread: {e}")
-        return
+        return _fail(f"Failed to create thread: {e}")
 
     # 5. Chat Loop
     print(f"✅ Ready! (Thread: {thread_id})")
@@ -544,13 +556,35 @@ def cmd_run(args):
         except KeyboardInterrupt:
             break
         except Exception as e:
-            print(f"\n❌ Error: {e}")
-            break
+            print(file=sys.stderr)
+            return _fail(f"Error: {e}")
+
+def _print_help_of(subparser):
+    """Handler for a command run without its subcommand: print its help, exit 2 (usage error)."""
+    def handler(args):
+        subparser.print_help()
+        return 2
+    return handler
+
+
+def _run(func, args):
+    """Run a command handler and turn its result into an exit code (0 ok, non-zero error)."""
+    try:
+        rc = func(args)
+    except KeyboardInterrupt:
+        print(file=sys.stderr)
+        return 130
+    except Exception as e:
+        return _fail(str(e))
+    return rc if isinstance(rc, int) else 0
+
 
 def main():
+    _setup_stdio()
     F = argparse.RawDescriptionHelpFormatter
 
     parser = argparse.ArgumentParser(
+        prog="epsimo",
         description="Epsimo Agent Framework CLI — build and manage AI-powered applications",
         formatter_class=F,
         epilog="""quick start:
@@ -649,6 +683,7 @@ and ...) unless --show-secrets is given.""")
   epsimo credits balance       Show threads used/remaining
   epsimo credits buy --quantity 500""")
     credits_subparsers = credits_parser.add_subparsers(dest="credits_command", help="Credits action")
+    credits_parser.set_defaults(func=_print_help_of(credits_parser))
 
     balance_parser = credits_subparsers.add_parser("balance",
         help="Show current thread usage, total allowance, and remaining threads")
@@ -712,6 +747,7 @@ Creates a new thread and opens a live chat. Type 'exit' to quit.""")
 
 The Virtual Database stores persistent key-value data per thread.""")
     db_subparsers = db_parser.add_subparsers(dest="db_command", help="Virtual Database action")
+    db_parser.set_defaults(func=_print_help_of(db_parser))
 
     query_parser = db_subparsers.add_parser("query",
         help="Display all stored key-value pairs for a thread")
@@ -828,10 +864,10 @@ Press [P] to switch project, [R] to refresh, [Enter] to drill in, [Q] to quit.""
 
     args = parser.parse_args()
 
-    if hasattr(args, "func"):
-        args.func(args)
-    else:
+    if not hasattr(args, "func"):
         parser.print_help()
+        sys.exit(2)
+    sys.exit(_run(args.func, args))
 
 if __name__ == "__main__":
     main()
