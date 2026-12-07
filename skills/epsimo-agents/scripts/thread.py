@@ -2,9 +2,9 @@
 import os
 import sys
 import argparse
-import requests
 import json
-from auth import get_token, get_project_token, API_BASE_URL
+from auth import get_token, get_project_token, API_BASE_URL, run_cli
+import requests  # imported after auth, which explains how to install it if missing
 from redact import print_json, safe_text
 
 def create_thread(project_id, name, assistant_id=None):
@@ -75,4 +75,4 @@ def main():
         create_thread(args.project_id, args.name, args.assistant_id)
 
 if __name__ == "__main__":
-    main()
+    run_cli(main)

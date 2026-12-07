@@ -8,7 +8,7 @@ This guide walks you through installing the Epsimo CLI, creating your first proj
 
 - **Python 3.8+** — [python.org/downloads](https://www.python.org/downloads/)
 - **Node.js 14+** — [nodejs.org](https://nodejs.org/) (for npm install method)
-- **Git** — for cloning the repo (source install only)
+- **Git** — for the installer scripts and the source install
 
 ---
 
@@ -18,19 +18,37 @@ Choose one method:
 
 ### Option A: npm (recommended)
 
+Needs Node.js and Python 3.8+.
+
 ```bash
 npm install -g epsimo-cli@0.3.6
 ```
 
-### Option B: Installer script (macOS / Linux)
+npm does not install the Python packages. If `epsimo` reports that `requests` or `pyyaml` is missing, run `python3 -m pip install "requests>=2.28.0" "pyyaml>=6.0"` (Windows: `py -3 -m pip install ...`).
 
-Download the installer from a release tag, read it, then run it. Do not pipe it into a shell.
+On Windows, epsimo-cli 0.3.6 starts Python as `python3`, which is usually the Microsoft Store stub ("Python was not found"). Use Option B on Windows until a later npm release, which tries `py -3`, `python` and `python3`.
+
+### Option B: Installer script
+
+The installer needs git and Python 3.8+. Download it from the release tag, read it, then run it. Do not pipe it into a shell.
+
+macOS / Linux:
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.6/install.sh
 less install.sh
 EPSIMO_VERSION=v0.3.6 bash install.sh
 ```
+
+Windows (PowerShell):
+
+```powershell
+Invoke-WebRequest -UseBasicParsing -OutFile install.ps1 https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.6/install.ps1
+notepad install.ps1
+$env:EPSIMO_VERSION = "v0.3.6"; powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+The installer clones the release tag into `~/.epsimo/repo`, installs it in the virtual environment `~/.epsimo/venv` and puts `epsimo` on the PATH.
 
 ### Option C: From source
 
@@ -52,11 +70,15 @@ epsimo --version
 
 ## Step 2: Authenticate
 
+The simplest way is an API key: create one at https://chat2.epsimoagents.com/settings/api and set it as `EPSIMO_API_KEY` in your environment (shell profile or a secrets manager). Or log in with your email and password:
+
 ```bash
 epsimo auth
 ```
 
 You'll be prompted for your email and password. If you don't have an account, the CLI will offer to create one.
+
+The CLI uses `EPSIMO_API_KEY` first, then the token cached by `epsimo auth`, then `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`. Check with `epsimo whoami`.
 
 Alternatively, set environment variables:
 
@@ -71,6 +93,7 @@ Verify you're logged in:
 ```bash
 epsimo whoami
 # Logged in as: your@email.com
+# Credential:   EPSIMO_API_KEY (API key)
 # Threads Used: 0/100
 ```
 

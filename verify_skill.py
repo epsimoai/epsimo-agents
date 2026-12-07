@@ -7,10 +7,11 @@ import json
 import time
 # Make sure we can import from the skill's scripts/ directory
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "skills", "epsimo-agents"))
-from scripts.auth import get_token, API_BASE_URL
+from scripts.auth import get_token, API_BASE_URL, PY, setup_stdio
 
 
 def run_verification():
+    """Create, check and delete a test project. Returns True when every step passed."""
     print("🚀 Starting EpsimoAI Skill Verification")
     
     # Auth
@@ -22,12 +23,13 @@ def run_verification():
         print("✅ Authentication successful.")
     except Exception as e:
         print(f"❌ Authentication failed: {e}")
-        print("Try running `python3 skills/epsimo-agents/scripts/auth.py login` first.")
-        return
+        print(f"Set EPSIMO_API_KEY, or run `{PY} skills/epsimo-agents/scripts/auth.py login` first.")
+        return False
 
     # 3. Create Project
     print("\nPs Creating Test Project...")
     project_id = None
+    ok = True
     try:
         headers = {"Authorization": f"Bearer {token}"}
         payload = {"name": "Skill Verification Project", "description": "Temporary project for verification"}
@@ -38,7 +40,7 @@ def run_verification():
         print(f"✅ Created project: {project['name']} ({project_id})")
     except Exception as e:
         print(f"❌ Project creation failed: {e}")
-        return
+        return False
 
     try:
         # Get Project Token
@@ -98,11 +100,13 @@ def run_verification():
              print("✅ Project found in list.")
         else:
              print("❌ Project NOT found in list.")
+             ok = False
              
     except Exception as e:
         print(f"❌ Verification steps failed: {e}")
         import traceback
         traceback.print_exc()
+        ok = False
     finally:
         # 7. Cleanup
         if project_id:
@@ -120,7 +124,9 @@ def run_verification():
             except Exception as e:
                 print(f"⚠️ Cleanup failed: {e}")
 
-    print("\n✨ Verification Complete.")
+    print("\n✨ Verification Complete." if ok else "\n❌ Verification failed.")
+    return ok
 
 if __name__ == "__main__":
-    run_verification()
+    setup_stdio()
+    sys.exit(0 if run_verification() else 1)

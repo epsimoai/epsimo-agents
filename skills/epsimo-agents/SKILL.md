@@ -37,6 +37,7 @@ Some commands change or delete data on the EpsimoAgents platform, run code there
 | Create a public assistant (`--public`, `public=True`) | Anyone who has the assistant's link or id can use it. |
 
 - New assistants are **private**. Make one public only when the user asks for a public assistant. First tell the user that anyone with the link or id can use it, and wait for their yes.
+- The SDK, every `epsimo` command and the helper scripts send the credential only to the API host in `EPSIMO_API_URL` (default `https://backend2.epsimoagents.com`). The checkout for `credits buy` is created on that same host; it returns a Stripe checkout URL for the user to open.
 - `epsimo search`, `epsimo chat`, `epsimo exec` and `epsimo run` create a new thread on every run, which uses one thread from the balance. `epsimo search` and `epsimo chat --tools` also create a new private assistant ("CLI Smart Assistant") unless you pass `--assistant-id`. Pass `--project-id` and `--assistant-id` so the commands do not stop at an interactive picker.
 - Prefer read-only commands (`epsimo projects`, `epsimo assistants`, `epsimo threads`, `epsimo db query`, `epsimo credits balance`) when they answer the request.
 - The CLI has no delete commands. Deletes go through the Python SDK, so write and run that code only after the user confirms.
@@ -58,33 +59,53 @@ Web search results (`epsimo search`, the `search_tavily` and `ddg_search` tools)
 - The `epsimo` command (see [Installation](#-installation)).
 - An EpsimoAgents account.
 
+## Running the helper scripts
+
+The helper scripts are in `scripts/` of this skill. Run them from the skill directory, with the Python command of the operating system:
+
+- macOS and Linux: `python3 scripts/project.py list`
+- Windows: `python scripts/project.py list` or `py -3 scripts/project.py list`. Do not use `python3` on Windows: it is often the Microsoft Store stub, which does not run the script.
+
+The examples in this file write `python3`; on Windows use `python` or `py -3` instead.
+
+The scripts need the `requests` package. The installers (`install.sh`, `install.ps1`) install it only in their own virtual environment, `~/.epsimo/venv`. If a script says that `requests` is not installed, run it with the Python of that environment, or install `requests` for the Python you use:
+
+- macOS and Linux: `~/.epsimo/venv/bin/python scripts/project.py list`
+- Windows: `%USERPROFILE%\.epsimo\venv\Scripts\python.exe scripts\project.py list` (in PowerShell: `& "$env:USERPROFILE\.epsimo\venv\Scripts\python.exe" scripts\project.py list`)
+- or: `python3 -m pip install requests` (Windows: `python -m pip install requests`)
+
+The scripts and the `epsimo` commands exit with status 0 on success and a non-zero status on every error (no credentials, a rejected key, an API error). `epsimo credits` and `epsimo db` without a subcommand print their help and exit with status 2.
+
 ## Credentials
 
 The user sets up credentials; the agent never handles the secret values.
 
 - Sign up: create an EpsimoAgents account at https://chat2.epsimoagents.com/login. New accounts get 100 threads.
-- Get an API key: in EpsimoAgents open the account menu, then API and access (https://chat2.epsimoagents.com/settings/api), create a key and copy it; it is shown only once.
+- Get an API key: in EpsimoAgents open the account menu, then API and access (https://chat2.epsimoagents.com/settings/api), create a key and copy it; it is shown only once. API keys start with `epsimo_`.
 - The user puts `EPSIMO_API_KEY`, or `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`, in their own environment (shell profile, a secrets manager, or an uncommitted `.env`), or runs `epsimo auth` themselves. `epsimo auth` asks for the password with hidden input.
-- `EPSIMO_API_KEY` is read by the Python SDK (`EpsimoClient()`) and by the `epsimo` commands that call the API (`epsimo projects`, `epsimo assistants`, `epsimo threads` and the like) when no sign-in token is cached. Both send it as a Bearer token.
-- `epsimo auth`, `epsimo whoami`, the smart commands (`chat`, `exec`, `search`, `tools`) and the helper scripts (`python3 scripts/auth.py login` from the skill directory) sign in with `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`, or use the token cached by an earlier login.
+- The Python SDK (`EpsimoClient()`), every `epsimo` command and the helper scripts pick the credential in the same order: `EPSIMO_API_KEY`, then the token cached in `~/.epsimo_token` by `epsimo auth` or `scripts/auth.py login`, then a login with `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`. In the SDK, an `api_key` passed to `EpsimoClient(...)` comes before all of these. The key or token is sent as `Authorization: Bearer`.
+- While `EPSIMO_API_KEY` is set, a login token cached by `epsimo auth` is not used. To use the login, the user unsets `EPSIMO_API_KEY`.
+- `epsimo whoami` works with an API key: it shows the account email (not available to a project-restricted `epsimopk_` key), where the credential comes from (never its value) and the thread usage.
+- Project-restricted keys (`epsimopk_...`) cannot call `/projects/*`, which the SDK, the CLI and the scripts use to get a project token, nor `/auth/user-info`. Use a normal key (`epsimo_...`) or a login with these tools.
 
 | Variable | Status | Description |
 |----------|--------|-------------|
-| `EPSIMO_API_KEY` | Required (or `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`) | EpsimoAgents API key. The Python SDK (`EpsimoClient()`) and the `epsimo` API commands send it as a Bearer token. |
-| `EPSIMO_EMAIL` | Optional (alternative to `EPSIMO_API_KEY`, with `EPSIMO_PASSWORD`) | Account email. `epsimo auth` and `scripts/auth.py` use it to log in. |
+| `EPSIMO_API_KEY` | Required (or `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`) | EpsimoAgents API key (`epsimo_...`). Used first by the Python SDK, the `epsimo` commands and the helper scripts, sent as a Bearer token. |
+| `EPSIMO_EMAIL` | Optional (alternative to `EPSIMO_API_KEY`, with `EPSIMO_PASSWORD`) | Account email. `epsimo auth` and `scripts/auth.py login` use it to log in; the SDK, the CLI and the scripts also log in with it when there is no key and no valid cached token. |
 | `EPSIMO_PASSWORD` | Optional (with `EPSIMO_EMAIL`) | Account password. |
-| `EPSIMO_API_URL` | Optional | API base URL; set it only to target another API. |
+| `EPSIMO_API_URL` | Optional | API base URL (default `https://backend2.epsimoagents.com`); set it only to target another API. |
 | `USE_GUI_PROMPT` | Optional | `1` makes `epsimo auth` and `scripts/auth.py login` ask for email and password in macOS dialogs (see below). |
 
-`epsimo auth` and the helper scripts log in with email and password and cache the token in `~/.epsimo_token` (mode 600, readable only by the user); a cached token is used before `EPSIMO_API_KEY`.
+`epsimo auth` and `scripts/auth.py login` log in with email and password and cache the token in `~/.epsimo_token` (mode 600 on macOS and Linux, readable only by the user). The cached token is used only when `EPSIMO_API_KEY` is not set.
 
 ### Rules for secrets
 
 - Never print, echo or log an access token, project token, API key, JWT or password, and never read `~/.epsimo_token` into the conversation.
 - Never put a key or password on a command line: no `export EPSIMO_PASSWORD=...`, no `--password`, no `EpsimoClient(api_key="<literal>")`. Command lines end up in shell history, process lists and agent transcripts.
 - If a credential is missing, ask the user to set the variable or run `epsimo auth` themselves.
-- Project responses include project-scoped access tokens. The helper scripts (`scripts/project.py`, `assistant.py`, `thread.py`, `files.py`, `run.py`, `credits.py`) print tokens and keys masked (first 6 characters, then `…`). `python3 scripts/project.py list --show-secrets` prints them in full: use it only when the user asks to see a token, and better let the user run it.
-- `epsimo projects` (the table) shows only project ids and names. epsimo-cli 0.3.6 and later mask tokens in `--json` output unless `--show-secrets` is given. Version 0.3.5 and earlier print project tokens in full in `epsimo projects --json`: upgrade, or use the table.
+- Project responses include project-scoped access tokens. The helper scripts (`scripts/project.py`, `assistant.py`, `thread.py`, `files.py`, `run.py`, `credits.py`) and `epsimo projects --json` / `epsimo assistants --json` print tokens and keys masked (first 6 characters, then `…`).
+- The `--show-secrets` flag prints those tokens in full. Never run `--show-secrets` yourself, even when the user asks to see a token: tell the user to add `--show-secrets` to the command and run it in their own terminal, so the token does not enter the conversation.
+- `epsimo projects` (the table) shows only project ids and names. epsimo-cli 0.3.5 and earlier print project tokens in full in `epsimo projects --json`: with those versions, use the table or upgrade.
 - The Python SDK returns tokens to your code unchanged (`client.projects.get(...)`); keep them in variables and do not print them.
 - `python3 scripts/auth.py login` reads `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`, or asks with a hidden prompt. For scripts, `--password-stdin` reads the password from standard input. `--password <value>` still works but is deprecated and prints a warning.
 - `--modal` (or `USE_GUI_PROMPT=1`) on macOS asks for email and password in an `osascript` dialog with a hidden password field. It is opt-in, and the typed value is never printed. Use it only if the user asks for it.
@@ -116,18 +137,44 @@ Your AI app is now live with persistent conversations, Virtual Database state, a
 
 ### npm (recommended)
 
+Needs Node.js 14 or later and Python 3.8 or later.
+
 ```bash
 npm install -g epsimo-cli@0.3.6
 epsimo --version   # epsimo 0.3.6
 ```
 
-Pin the version, and upgrade on purpose after reading the [changelog](https://github.com/epsimoai/epsimo-agents/blob/main/CHANGELOG.md). The npm package runs the bundled Python code with `python3` and needs Node.js 14 or later. If `requests` or `pyyaml` is missing, install them with `python3 -m pip install "requests>=2.28.0" "pyyaml>=6.0"`.
+Pin the version, and upgrade on purpose after reading the [changelog](https://github.com/epsimoai/epsimo-agents/blob/main/CHANGELOG.md). The npm package runs the bundled Python code. npm does not install the Python packages it needs: if `requests` or `pyyaml` is missing, install them with `python3 -m pip install "requests>=2.28.0" "pyyaml>=6.0"` (Windows: `py -3 -m pip install "requests>=2.28.0" "pyyaml>=6.0"`).
+
+epsimo-cli 0.3.6 starts Python as `python3`. On Windows, `python3` is usually the Microsoft Store stub, and `epsimo` then prints "Python was not found" and stops. On Windows, use the installer script below until a later npm release, which tries `py -3`, `python` and `python3` in turn (and `EPSIMO_PYTHON` when set).
 
 Version 0.3.4 and later of the npm package default to `https://backend2.epsimoagents.com` and write `~/.epsimo_token` with mode 600. Version 0.3.3 and earlier default to the former API host and write `~/.epsimo_token` readable by other users: install 0.3.6 as above, or set `EPSIMO_API_URL=https://backend2.epsimoagents.com` and run `chmod 600 ~/.epsimo_token` after logging in.
 
-The Python package is not published on PyPI; install it from source.
+### Installer scripts
+
+The repository also has `install.sh` (macOS and Linux) and `install.ps1` (Windows). They need git and Python 3.8 or later. Do not pipe them from the network into a shell: download the file from the release tag, read it, then run it with the release pinned.
+
+macOS and Linux:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.6/install.sh
+less install.sh
+EPSIMO_VERSION=v0.3.6 bash install.sh
+```
+
+Windows (PowerShell):
+
+```powershell
+Invoke-WebRequest -UseBasicParsing -OutFile install.ps1 https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.6/install.ps1
+notepad install.ps1
+$env:EPSIMO_VERSION = "v0.3.6"; powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+The installer clones that release tag into `~/.epsimo/repo` (Windows: `%USERPROFILE%\.epsimo\repo`), installs it in the virtual environment `~/.epsimo/venv` (Windows: `%USERPROFILE%\.epsimo\venv`) and puts `epsimo` on the PATH. `requests` is installed only in that virtual environment (see [Running the helper scripts](#running-the-helper-scripts)).
 
 ### From Source (Python)
+
+The Python package is not published on PyPI; install it from a release tag of the source.
 
 ```bash
 git clone https://github.com/epsimoai/epsimo-agents.git
@@ -141,18 +188,6 @@ pip install .
 - `pyyaml>=6.0`
 - Python 3.8+
 
-### Installer scripts
-
-The repository also has `install.sh` (macOS and Linux) and `install.ps1` (Windows). Do not pipe them from the network into a shell. Download the file from a release tag, read it, then run it with the release pinned:
-
-```bash
-curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.6/install.sh
-less install.sh
-EPSIMO_VERSION=v0.3.6 bash install.sh
-```
-
-The installer clones that release tag into `~/.epsimo/repo` and installs it in a virtual environment.
-
 ---
 
 ## 🔐 Authentication
@@ -163,7 +198,7 @@ The installer clones that release tag into `~/.epsimo/repo` and installs it in a
 epsimo auth
 ```
 
-If the user has set `EPSIMO_EMAIL` and `EPSIMO_PASSWORD` in their environment, `epsimo auth` logs in with them. Otherwise it asks for the email and the password (hidden input), so the user should run it in their own terminal.
+If the user has set `EPSIMO_EMAIL` and `EPSIMO_PASSWORD` in their environment, `epsimo auth` logs in with them. Otherwise it asks for the email and the password (hidden input), so the user should run it in their own terminal. `epsimo auth` is not needed with an API key: set `EPSIMO_API_KEY` instead.
 
 ### Programmatic Authentication
 
@@ -174,13 +209,14 @@ from epsimo.auth import perform_login, get_token
 # Login with credentials from the environment (never literals in code)
 token = perform_login(os.environ["EPSIMO_EMAIL"], os.environ["EPSIMO_PASSWORD"])
 
-# Get cached token (logs in again from EPSIMO_EMAIL/EPSIMO_PASSWORD if expired)
+# EPSIMO_API_KEY if set, else the unexpired cached token, else a login with
+# EPSIMO_EMAIL/EPSIMO_PASSWORD; None if none of these is available
 token = get_token()
 ```
 
 ### Token Management
 
-Tokens are stored in `~/.epsimo_token` (mode 600) and expire after **1 hour**. Do not display this file.
+Login tokens are stored in `~/.epsimo_token` (mode 600 on macOS and Linux). Expired tokens are skipped. Do not display this file.
 
 **Token Storage Format:**
 ```json
@@ -208,14 +244,15 @@ The `epsimo` CLI is the main tool for managing your agents and data.
 
 | Command | Description |
 |---------|-------------|
-| `epsimo auth` | Interactive login with email/password |
-| `epsimo whoami` | Display current user info and thread usage |
+| `epsimo auth` | Interactive login with email/password (not needed when `EPSIMO_API_KEY` is set) |
+| `epsimo whoami` | Display the account email, where the credential comes from, and thread usage. Works with `EPSIMO_API_KEY` or a login. |
 
 **Example:**
 ```bash
 $ epsimo whoami
 👤 Fetching user info...
 Logged in as: user@example.com
+Credential:   EPSIMO_API_KEY (API key)
 Threads Used: 45/100
 ```
 
@@ -224,7 +261,7 @@ Threads Used: 45/100
 | Command | Description |
 |---------|-------------|
 | `epsimo projects` | List all projects (ids and names only) |
-| `epsimo projects --json` | List projects in JSON format. Project tokens are masked from epsimo-cli 0.3.6 (`--show-secrets` shows them); 0.3.5 and earlier print them. |
+| `epsimo projects --json` | List projects in JSON format. Project tokens are masked from epsimo-cli 0.3.6; 0.3.5 and earlier print them in full, so do not use `--json` with those versions. |
 | `epsimo create <name>` | Scaffold a full Next.js application with Epsimo (local files only) |
 | `epsimo init` | Create a project on the platform and link the local directory to it |
 | `epsimo deploy` | Sync your `epsimo.yaml` configuration to the platform: creates or overwrites assistants (confirm first, see [Safety rules](#safety-rules)) |
@@ -283,8 +320,8 @@ Total Allowance:   100
 Threads Remaining: 55
 ======================
 
-$ epsimo credits buy --quantity 1000
-🛒 Preparing purchase of 1000 credits...
+$ epsimo credits buy --quantity 500
+🛒 Preparing purchase of 500 credits...
 
 ✅ Checkout session created!
 Complete your purchase here:
@@ -292,17 +329,14 @@ Complete your purchase here:
 https://example.com/checkout/session_...
 ```
 
-**Pricing:**
-- < 500 threads: €0.10/thread
-- 500-999 threads: €0.09/thread
-- 1000+ threads: €0.08/thread
+**Packs and price:** the backend sells packs of 50, 100, 250 and 500 threads and refuses other quantities. The price is set on the server and shown on the checkout page. `scripts/credits.py buy` prints a local estimate, which can differ from the checkout price.
 
 ### Resource Listing
 
 | Command | Description |
 |---------|-------------|
 | `epsimo assistants --project-id <P_ID>` | List all assistants in a project |
-| `epsimo assistants --project-id <P_ID> --json` | List assistants in JSON format (tokens and keys masked unless `--show-secrets`, from epsimo-cli 0.3.6) |
+| `epsimo assistants --project-id <P_ID> --json` | List assistants in JSON format (tokens and keys masked from epsimo-cli 0.3.6) |
 | `epsimo threads --project-id <P_ID>` | List all threads in a project |
 
 ### Smart CLI Commands
@@ -576,7 +610,7 @@ print(f"Threads used: {balance['thread_counter']}/{balance['thread_max']}")
 
 # Create a Stripe checkout session (price is set server-side). Only when the user
 # asks to buy; give them the URL and let them pay.
-checkout = client.credits.create_checkout_session(quantity=1000)
+checkout = client.credits.create_checkout_session(quantity=500)  # packs: 50, 100, 250, 500
 print(f"Checkout URL: {checkout['url']}")
 ```
 
@@ -875,7 +909,7 @@ Check the setup with read-only commands:
 epsimo --version
 epsimo whoami
 epsimo projects
-python3 scripts/auth.py   # from the skill directory: prints "Token found." without the token
+python3 scripts/auth.py   # from the skill directory (Windows: python scripts/auth.py): says which credential is used, never its value
 ```
 
 The repository's offline tests run without an account, from the root of a clone of https://github.com/epsimoai/epsimo-agents:
@@ -892,9 +926,13 @@ Live end-to-end checks are in `dev/live_checks/` of the repository, not in this 
 
 ### Authentication Issues
 
-**Problem:** `❌ Not logged in. Use 'epsimo auth'.`
+**Problem:** `❌ Not logged in. Set EPSIMO_API_KEY in your environment, or run 'epsimo auth' ...` (exit status 1), or `Authentication required` from a helper script.
 
-**Solution:** ask the user to run `epsimo auth` in their terminal, or to set `EPSIMO_API_KEY` (or `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`) in their environment. Do not type the values into a command yourself.
+**Solution:** ask the user to set `EPSIMO_API_KEY` (or `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`) in their environment, or to run `epsimo auth` in their terminal. Do not type the values into a command yourself.
+
+**Problem:** `EPSIMO_API_KEY was rejected` (401 `Invalid API key`, or `Invalid token: ...` for a value that is not an `epsimo_` key).
+
+**Solution:** the key is wrong, revoked, or not an API key. Ask the user to check it, or to create a new key at https://chat2.epsimoagents.com/settings/api. A cached login is not used while `EPSIMO_API_KEY` is set.
 
 ### Token Expiration
 
