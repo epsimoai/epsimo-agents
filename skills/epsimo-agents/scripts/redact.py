@@ -5,6 +5,7 @@ when the user asks to see a token; the agent never prints tokens on its own.
 """
 import json
 import re
+import sys
 
 _SECRET_KEYS = {
     "access_token", "token", "jwt_token", "refresh_token", "id_token",
@@ -39,14 +40,20 @@ def mask_secrets(value):
     return value
 
 
+def ascii_json():
+    """True when stdout is not UTF-8 (e.g. a Windows cp1252 pipe): JSON then escapes non-ASCII."""
+    encoding = getattr(sys.stdout, "encoding", None)  # None for in-memory streams (str, no encoding)
+    return bool(encoding) and encoding.lower().replace("-", "").replace("_", "") != "utf8"
+
+
 def print_json(data, show_secrets=False, indent=2):
     """Print data as JSON, with secrets masked unless show_secrets is True."""
-    print(json.dumps(data if show_secrets else mask_secrets(data), indent=indent, ensure_ascii=False))
+    print(json.dumps(data if show_secrets else mask_secrets(data), indent=indent, ensure_ascii=ascii_json()))
 
 
 def safe_text(text):
     """Mask secrets in an API response body (JSON or plain text) before printing it."""
     try:
-        return json.dumps(mask_secrets(json.loads(text)), ensure_ascii=False)
+        return json.dumps(mask_secrets(json.loads(text)), ensure_ascii=ascii_json())
     except (ValueError, TypeError):
         return text

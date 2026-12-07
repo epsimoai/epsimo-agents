@@ -2,16 +2,92 @@
 import os
 import json
 import time
-import requests
+import base64
 import argparse
 import getpass
+import shutil
 import sys
 import subprocess
 from pathlib import Path
 
+
+def python_command():
+    """How to run this Python again: its short name when that resolves to the same
+    interpreter on PATH (python3 on macOS/Linux, python on Windows), else its full path."""
+    exe = sys.executable or ""
+    name = os.path.splitext(os.path.basename(exe))[0] or ("python" if os.name == "nt" else "python3")
+    found = shutil.which(name)
+    if exe and found and os.path.normcase(os.path.realpath(found)) == os.path.normcase(os.path.realpath(exe)):
+        return name
+    if not exe:
+        return name
+    return f'"{exe}"' if " " in exe else exe
+
+
+PY = python_command()
+
+
+def missing_requests_message():
+    """What to do when `requests` is not installed for the running interpreter."""
+    script = os.path.basename(sys.argv[0]) if sys.argv and sys.argv[0] else "auth.py"
+    if os.name == "nt":
+        venv_python = r"%USERPROFILE%\.epsimo\venv\Scripts\python.exe"
+    else:
+        venv_python = "~/.epsimo/venv/bin/python"
+    return (
+        f"Error: the Python package 'requests' is not installed for {sys.executable or PY}.\n"
+        f"Run the script with the Python of the epsimo installer (install.sh / install.ps1):\n"
+        f"  {venv_python} scripts/{script} ...\n"
+        f"or install requests for this Python:\n"
+        f"  {PY} -m pip install requests"
+    )
+
+
+try:
+    import requests
+except ImportError:
+    sys.exit(missing_requests_message())
+
 # Configuration
 API_BASE_URL = os.environ.get("EPSIMO_API_URL", "https://backend2.epsimoagents.com")
 TOKEN_FILE = Path.home() / ".epsimo_token"
+
+
+def setup_stdio():
+    """Replace characters the console or pipe cannot encode (e.g. emoji on a Windows
+    cp1252 pipe) instead of failing with UnicodeEncodeError."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
+def run_cli(main):
+    """Run a script's main(): print errors without a traceback and exit non-zero."""
+    setup_stdio()
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except requests.exceptions.HTTPError as e:
+        from redact import safe_text
+        body = getattr(getattr(e, "response", None), "text", "") or ""
+        print(f"Error: {e}", file=sys.stderr)
+        if body:
+            print(f"Response: {safe_text(body)}", file=sys.stderr)
+        status = getattr(getattr(e, "response", None), "status_code", None)
+        if status == 401:
+            if api_key_from_env():
+                print("The API rejected EPSIMO_API_KEY. Check it, or create a new key at "
+                      "https://chat2.epsimoagents.com/settings/api.", file=sys.stderr)
+            else:
+                print(f"The API rejected the cached login token. Run `{PY} scripts/auth.py login`, "
+                      "or set EPSIMO_API_KEY.", file=sys.stderr)
+        sys.exit(1)
+    except (RuntimeError, ValueError, OSError, requests.exceptions.RequestException) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
 
 
 def _write_token_file(data):
@@ -22,28 +98,67 @@ def _write_token_file(data):
     with os.fdopen(fd, 'w') as f:
         json.dump(data, f)
 
+
+def _is_token_expired(token):
+    """True if a JWT's exp is past (or within 60 s). Tokens that are not JWTs count as expired."""
+    try:
+        payload = token.split(".")[1]
+        payload += "=" * (-len(payload) % 4)
+        exp = json.loads(base64.urlsafe_b64decode(payload)).get("exp")
+        return exp is not None and time.time() > (exp - 60)
+    except Exception:
+        return True
+
+
+def api_key_from_env():
+    """The EPSIMO_API_KEY environment variable, or None when it is unset or blank."""
+    key = os.environ.get("EPSIMO_API_KEY", "").strip()
+    return key or None
+
+
+def get_cached_token():
+    """The unexpired token cached by an earlier login, or None."""
+    if not TOKEN_FILE.exists():
+        return None
+    try:
+        # Files written before 0600 was enforced may be readable by other users.
+        os.chmod(TOKEN_FILE, 0o600)
+    except OSError:
+        pass
+    try:
+        with open(TOKEN_FILE, 'r') as f:
+            data = json.load(f)
+        token = data.get('access_token') or data.get('token') or data.get('jwt_token')
+    except (json.JSONDecodeError, OSError, AttributeError):
+        return None
+    if token and not _is_token_expired(token):
+        return token
+    return None
+
+
 def get_token():
-    """Retrieve a valid JWT token, refreshing if necessary."""
-    
-    # Check if token file exists
-    if TOKEN_FILE.exists():
-        try:
-            # Files written before 0600 was enforced may be readable by other users.
-            os.chmod(TOKEN_FILE, 0o600)
-        except OSError:
-            pass
-        try:
-            with open(TOKEN_FILE, 'r') as f:
-                data = json.load(f)
-                return data.get('access_token') or data.get('token') or data.get('jwt_token')
-        except json.JSONDecodeError:
-            pass
-            
-    # Try logging in with env vars if file doesn't exist/is invalid
+    """Return the credential to send as a Bearer token.
+
+    Order (same as the epsimo SDK and CLI): EPSIMO_API_KEY, then the unexpired token
+    cached in ~/.epsimo_token by `auth.py login` or `epsimo auth`, then a login with
+    EPSIMO_EMAIL and EPSIMO_PASSWORD. Raises RuntimeError when none is available.
+    """
+    key = api_key_from_env()
+    if key:
+        return key
+
+    token = get_cached_token()
+    if token:
+        return token
+
     if os.environ.get("EPSIMO_EMAIL") and os.environ.get("EPSIMO_PASSWORD"):
         return perform_login(os.environ.get("EPSIMO_EMAIL"), os.environ.get("EPSIMO_PASSWORD"))
 
-    raise RuntimeError("Authentication required. Please run `python3 scripts/auth.py login` from the skill directory or set EPSIMO_EMAIL and EPSIMO_PASSWORD environment variables.")
+    raise RuntimeError(
+        "Authentication required. Set EPSIMO_API_KEY in your environment, "
+        f"or run `{PY} scripts/auth.py login` from the skill directory, "
+        "or set EPSIMO_EMAIL and EPSIMO_PASSWORD."
+    )
 
 def get_project_token(project_id):
     """Get a project-specific token."""
@@ -168,6 +283,7 @@ if __name__ == "__main__":
         help="Ask for email and password in macOS dialogs (osascript); the password field is hidden")
 
     args = parser.parse_args()
+    setup_stdio()
 
     if args.command == "login":
         email = args.email or os.environ.get("EPSIMO_EMAIL")
@@ -211,10 +327,13 @@ if __name__ == "__main__":
             sys.exit(1)
             
     else:
-        # Default behavior: test token retrieval
-        try:
-            token = get_token()
-            print("Token found." if token else "No token found. Run: auth.py login")
-        except Exception as e:
-            print(f"Error: {e}")
-            sys.exit(1)
+        # Default behavior: report which credential the scripts will use (never its value)
+        if api_key_from_env():
+            print("API key found (EPSIMO_API_KEY). The scripts use it before any cached login token.")
+        else:
+            try:
+                token = get_token()
+            except Exception as e:
+                print(f"Error: {e}", file=sys.stderr)
+                sys.exit(1)
+            print("Token found.")

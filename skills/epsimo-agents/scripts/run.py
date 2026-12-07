@@ -2,10 +2,10 @@
 import os
 import sys
 import argparse
-import requests
 import json
-from auth import get_token, get_project_token, API_BASE_URL
-from redact import mask_secrets, safe_text
+from auth import get_token, get_project_token, API_BASE_URL, run_cli
+import requests  # imported after auth, which explains how to install it if missing
+from redact import ascii_json, mask_secrets, safe_text
 
 def stream_run(project_id, thread_id, message, assistant_id=None):
     token = get_token()
@@ -52,7 +52,7 @@ def stream_run(project_id, thread_id, message, assistant_id=None):
                     break
                 try:
                     data = json.loads(data_str)
-                    print(json.dumps(mask_secrets(data), indent=None, ensure_ascii=False))
+                    print(json.dumps(mask_secrets(data), indent=None, ensure_ascii=ascii_json()))
                 except json.JSONDecodeError:
                     print(f"Raw: {safe_text(data_str)}")
 
@@ -73,4 +73,4 @@ def main():
         stream_run(args.project_id, args.thread_id, args.message, args.assistant_id)
 
 if __name__ == "__main__":
-    main()
+    run_cli(main)
