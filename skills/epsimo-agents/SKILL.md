@@ -85,7 +85,7 @@ The user sets up credentials; the agent never handles the secret values.
 - The user puts `EPSIMO_API_KEY`, or `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`, in their own environment (shell profile, a secrets manager, or an uncommitted `.env`), or runs `epsimo auth` themselves. `epsimo auth` asks for the password with hidden input.
 - The Python SDK (`EpsimoClient()`), every `epsimo` command and the helper scripts pick the credential in the same order: `EPSIMO_API_KEY`, then the token cached in `~/.epsimo_token` by `epsimo auth` or `scripts/auth.py login`, then a login with `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`. In the SDK, an `api_key` passed to `EpsimoClient(...)` comes before all of these. The key or token is sent as `Authorization: Bearer`.
 - While `EPSIMO_API_KEY` is set, a login token cached by `epsimo auth` is not used. To use the login, the user unsets `EPSIMO_API_KEY`.
-- `epsimo whoami` works with an API key: it shows the account email, where the credential comes from (never its value) and the thread usage.
+- `epsimo whoami` works with an API key: it shows the account email (not available to a project-restricted `epsimopk_` key), where the credential comes from (never its value) and the thread usage.
 - Project-restricted keys (`epsimopk_...`) cannot call `/projects/*`, which the SDK, the CLI and the scripts use to get a project token, nor `/auth/user-info`. Use a normal key (`epsimo_...`) or a login with these tools.
 
 | Variable | Status | Description |
