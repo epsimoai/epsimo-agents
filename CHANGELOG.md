@@ -4,6 +4,11 @@ All notable changes to the Epsimo CLI are documented here.
 
 ---
 
+## [Unreleased]
+
+### Changed
+- Sign-up instructions (SKILL.md, README, docs/getting-started.md and `epsimo auth --help`): create the Epsimo AI account at the shared sign-up https://apps.epsimoai.com/?signup=1 (one account for LeadGenius, ContentGenius and Epsimo AI Agents, 100 free one-time credits), then sign in to Epsimo AI Agents with "Sign in with your Epsimo AI account" and create an API key in API and access. Such an account has no Epsimo AI Agents password, so it uses `EPSIMO_API_KEY`. Before, the docs sent people to sign up at https://chat2.epsimoagents.com/login.
+
 ## [0.3.6] - 2026-12-06
 
 Fixes from the security review of the skill on skills.sh (Snyk and Agent Trust Hub).

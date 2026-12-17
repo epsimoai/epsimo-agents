@@ -98,7 +98,7 @@ npx skills add epsimoai/epsimo-agents
 | `EPSIMO_EMAIL`, `EPSIMO_PASSWORD` | Optional alternative to `EPSIMO_API_KEY` | Your EpsimoAgents account email and password. `epsimo auth` uses them to log in and caches a token in `~/.epsimo_token` |
 | `EPSIMO_API_URL` | Optional | API base URL; set it only to target another API |
 
-Create an EpsimoAgents account at https://chat2.epsimoagents.com/login; new accounts get 100 threads. To get an API key, open the account menu, then API and access (https://chat2.epsimoagents.com/settings/api), create a key and copy it; it is shown only once. The `epsimo` CLI and the helper scripts sign in with `EPSIMO_EMAIL` and `EPSIMO_PASSWORD` (`epsimo auth`, or `python3 scripts/auth.py login` from the skill directory). Keep keys and passwords out of chats, prompts and commits.
+Create your Epsimo AI account at https://apps.epsimoai.com/?signup=1: the same account signs in to LeadGenius, ContentGenius and Epsimo AI Agents, and new accounts get 100 free one-time credits. To get an API key, sign in to Epsimo AI Agents at https://chat2.epsimoagents.com/login with "Sign in with your Epsimo AI account", open the account menu, then API and access (https://chat2.epsimoagents.com/settings/api), create a key and copy it; it is shown only once. An account created at the Epsimo AI sign-up has no Epsimo AI Agents password, so it uses `EPSIMO_API_KEY`, not `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`. The `epsimo` CLI and the helper scripts sign in with `EPSIMO_EMAIL` and `EPSIMO_PASSWORD` (`epsimo auth`, or `python3 scripts/auth.py login` from the skill directory). Keep keys and passwords out of chats, prompts and commits.
 
 ### Sample prompt
 

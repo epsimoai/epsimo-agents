@@ -56,7 +56,9 @@ epsimo --version
 epsimo auth
 ```
 
-You'll be prompted for your email and password. If you don't have an account, the CLI will offer to create one.
+You'll be prompted for your email and password.
+
+No account yet? Create your Epsimo AI account at https://apps.epsimoai.com/?signup=1 (one account for LeadGenius, ContentGenius and Epsimo AI Agents; new accounts get 100 free one-time credits). Then sign in to Epsimo AI Agents at https://chat2.epsimoagents.com/login with "Sign in with your Epsimo AI account", open API and access (https://chat2.epsimoagents.com/settings/api) and create an API key. An account created this way has no Epsimo AI Agents password, so set the key as `EPSIMO_API_KEY` in your environment instead of running `epsimo auth`.
 
 Alternatively, set environment variables:
 
