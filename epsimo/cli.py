@@ -3,6 +3,7 @@ import argparse
 import sys
 import os
 import json
+import shutil
 import yaml
 from .client import EpsimoClient
 from .redact import mask_secrets
@@ -10,6 +11,27 @@ from .auth import login_interactive, get_token, get_cached_token, api_key_from_e
 from .cli_smart import (cmd_chat, cmd_exec, cmd_search, cmd_tools, cmd_tools_health, _pick,
                         _fail, _status_of, _ascii_json, _setup_stdio, NO_CREDENTIALS)
 from .tui import cmd_tui
+
+# UI components shipped in the package, copied by `epsimo create` into
+# <app>/components/epsimo/ (app/page.tsx imports "@/components/epsimo/...").
+COMPONENTS_TEMPLATE_DIR = os.path.join("templates", "components")
+COMPONENTS_DEST_DIR = os.path.join("components", "epsimo")
+
+
+def copy_ui_components(target_dir, components_dir=None):
+    """Copy the bundled UI components into <target_dir>/components/epsimo/.
+
+    Raises FileNotFoundError if the bundled components folder is missing or empty.
+    Returns the destination folder.
+    """
+    if components_dir is None:
+        components_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), COMPONENTS_TEMPLATE_DIR)
+    if not os.path.isdir(components_dir) or not os.listdir(components_dir):
+        raise FileNotFoundError(f"UI components template directory not found or empty: {components_dir}")
+    dest_dir = os.path.join(target_dir, COMPONENTS_DEST_DIR)
+    shutil.copytree(components_dir, dest_dir, dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store", "node_modules"))
+    return dest_dir
 
 
 def _client():
@@ -376,9 +398,13 @@ def cmd_create(args):
     # Path to templates inside the skill
     base_dir = os.path.dirname(os.path.abspath(__file__))
     template_dir = os.path.join(base_dir, "templates", "next-mvp")
+    components_dir = os.path.join(base_dir, COMPONENTS_TEMPLATE_DIR)
     
     if not os.path.exists(template_dir):
         return _fail(f"Template directory not found at {template_dir}")
+    if not os.path.isdir(components_dir) or not os.listdir(components_dir):
+        return _fail(f"UI components template directory not found or empty at {components_dir}. "
+                     "The epsimo package is incomplete; reinstall it.")
 
     try:
         os.makedirs(target_dir)
@@ -399,7 +425,7 @@ def cmd_create(args):
                 dest_filename = f.replace(".tmpl", "")
                 dest_path = os.path.join(target_dir, rel_path, dest_filename)
                 
-                with open(src_path, "r") as src_f:
+                with open(src_path, "r", encoding="utf-8") as src_f:
                     content = src_f.read()
                 
                 # Replace placeholders
@@ -408,19 +434,12 @@ def cmd_create(args):
                 content = content.replace("{{ASSISTANT_ID}}", "TODO_DEPLOY_FIRST")
                 
                 os.makedirs(os.path.dirname(dest_path), exist_ok=True)
-                with open(dest_path, "w") as dest_f:
+                with open(dest_path, "w", encoding="utf-8") as dest_f:
                     dest_f.write(content)
 
-        # 2. Copy UI components from the bundled templates (if available)
+        # 2. Copy the UI components (ThreadChat, DatabasePanel, AuthModal, BuyCredits)
         print("📦 Injecting Epsimo AI UI Kit...")
-        src_ui_dir = os.path.join(base_dir, "templates", "components", "epsimo")
-        dest_ui_dir = os.path.join(target_dir, "components", "epsimo")
-        
-        import shutil
-        if os.path.exists(src_ui_dir):
-            shutil.copytree(src_ui_dir, dest_ui_dir, dirs_exist_ok=True)
-        else:
-            print("  ℹ️  UI Kit not bundled. Install manually: npm install @epsimo/ui")
+        copy_ui_components(target_dir, components_dir)
         
         print(f"\n✅ Project {project_name} created successfully at ./{project_slug}")
         print("\nNext steps:")
