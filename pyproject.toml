@@ -35,7 +35,9 @@ Repository = "https://github.com/epsimoai/epsimo-agents"
 include = ["epsimo*"]
 
 [tool.setuptools.package-data]
-epsimo = ["tools/*.yaml", "templates/**/*"]
+# "templates/**/*" skips names that start with a dot; "templates/**/.*" adds the scaffold's
+# .env.example.tmpl and .gitignore.tmpl.
+epsimo = ["tools/*.yaml", "templates/**/*", "templates/**/.*"]
 
 [tool.pytest.ini_options]
 # Offline unit tests only. Live checks against the API are in dev/live_checks/.

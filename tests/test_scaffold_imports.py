@@ -123,6 +123,23 @@ class ScaffoldImportsTest(unittest.TestCase):
         self.assertIn("next-env.d.ts", config["include"])
         self.assertTrue((self.app / "next-env.d.ts").is_file())
 
+    def test_app_has_env_example_and_gitignore(self):
+        self.assertFalse(any(p.name.endswith(".tmpl") for p in self.app.rglob("*")))
+        env = (self.app / ".env.example").read_text(encoding="utf-8")
+        self.assertIn(f"NEXT_PUBLIC_EPSIMO_API_URL={DEFAULT_API_URL}\n", env)
+        self.assertIn("NEXT_PUBLIC_EPSIMO_ASSISTANT_ID=\n", env)
+        ignored = (self.app / ".gitignore").read_text(encoding="utf-8").splitlines()
+        for pattern in ("/node_modules", "/.next/", "/out/", "/coverage", ".env*.local",
+                        "*.tsbuildinfo", "next-env.d.ts"):
+            self.assertIn(pattern, ignored)
+        self.assertNotIn(".env.example", ignored)
+
+    def test_next_and_eslint_config_next_versions_match(self):
+        pkg = json.loads((self.app / "package.json").read_text(encoding="utf-8"))
+        self.assertRegex(pkg["dependencies"]["next"], r"^14\.2\.\d+$")
+        self.assertEqual(pkg["devDependencies"]["eslint-config-next"], pkg["dependencies"]["next"])
+        self.assertEqual(pkg["dependencies"]["react"], "^18")
+
     def test_the_known_imports_are_scanned(self):
         specs = {spec for _, _, spec in self.local_imports()}
         for expected in ("@/lib/api-client", "@/contexts/AuthContext", "@/components/ui/Modal/Modal",
@@ -222,10 +239,21 @@ class TemplateAuthStorageTest(unittest.TestCase):
         self.assertIn("setAuthToken(key)", context)
         self.assertIn("setAuthToken(null)", context)
 
-    def test_template_files_are_not_dotfiles(self):
-        # package-data "templates/**/*" skips names that start with a dot, so they never reach the wheel.
-        dotfiles = [p.relative_to(ROOT).as_posix() for p in TEMPLATES.rglob(".*")]
-        self.assertEqual(dotfiles, [])
+    def test_template_dotfiles_are_packaged(self):
+        # package-data "templates/**/*" skips names that start with a dot; "templates/**/.*" adds them.
+        dotfiles = sorted(p.relative_to(TEMPLATES).as_posix() for p in TEMPLATES.rglob(".*"))
+        self.assertEqual(dotfiles, ["next-mvp/.env.example.tmpl", "next-mvp/.gitignore.tmpl"])
+        pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn('"templates/**/.*"', pyproject)
+
+    def test_env_example_has_the_settings_and_no_secrets(self):
+        lines = (TEMPLATES / "next-mvp" / ".env.example.tmpl").read_text(encoding="utf-8").splitlines()
+        settings = dict(line.split("=", 1) for line in lines if line.strip() and not line.startswith("#"))
+        self.assertEqual(settings, {"NEXT_PUBLIC_EPSIMO_API_URL": DEFAULT_API_URL,
+                                    "NEXT_PUBLIC_EPSIMO_ASSISTANT_ID": ""})
+        readme = (TEMPLATES / "next-mvp" / "README.md.tmpl").read_text(encoding="utf-8")
+        self.assertIn("copy `.env.example` to `.env.local`", readme)
+        self.assertNotIn("NEXT_PUBLIC_EPSIMO_ASSISTANT_ID=", readme)
 
 
 if __name__ == "__main__":

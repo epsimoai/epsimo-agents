@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 COMPONENTS = ROOT / "epsimo" / "templates" / "components"
 SHARED_SIGNUP = "https://apps.epsimoai.com/?signup=1"
 API_KEY_NOTE = "Signed up with your Epsimo AI account? Use an API key from API and access."
+DOTFILES = ("epsimo/templates/next-mvp/.env.example.tmpl", "epsimo/templates/next-mvp/.gitignore.tmpl")
 
 
 def component_files():
@@ -76,6 +77,11 @@ class CreateCopiesComponentsTest(unittest.TestCase):
         self.assertIn('from "@/components/epsimo/DatabasePanel/DatabasePanel"', page)
         self.assertTrue((dest / "DatabasePanel" / "DatabasePanel.tsx").is_file())
 
+        # The dot-file templates are written without .tmpl.
+        self.assertTrue((app / ".env.example").is_file())
+        self.assertTrue((app / ".gitignore").is_file())
+        self.assertFalse((app / ".env.example.tmpl").exists())
+
     def test_copy_function_copies_into_components_epsimo(self):
         dest = cli.copy_ui_components(self.tmp)
         self.assertEqual(Path(dest), Path(self.tmp) / "components" / "epsimo")
@@ -122,6 +128,8 @@ class PackageDataTest(unittest.TestCase):
         cls.expected = {f"epsimo/templates/{p.relative_to(templates).as_posix()}"
                         for p in templates.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
         assert {f"epsimo/templates/components/{rel}" for rel in component_files()} <= cls.expected
+        # rglob("*") includes dot-files: check the ones package-data "templates/**/*" would skip.
+        assert set(DOTFILES) <= cls.expected
 
     @classmethod
     def tearDownClass(cls):
@@ -139,6 +147,7 @@ class PackageDataTest(unittest.TestCase):
         with tarfile.open(self.src / "dist" / name) as tar:
             names = {n.split("/", 1)[1] for n in tar.getnames() if "/" in n}
         self.assertEqual(self.expected - names, set())
+        self.assertEqual(set(DOTFILES) - names, set())
 
     def test_wheel_contains_the_components(self):
         try:
@@ -157,6 +166,7 @@ class PackageDataTest(unittest.TestCase):
             lib = self.src / "buildlib"
             names = {p.relative_to(lib).as_posix() for p in lib.rglob("*") if p.is_file()}
         self.assertEqual(self.expected - names, set())
+        self.assertEqual(set(DOTFILES) - names, set())
 
 
 if __name__ == "__main__":

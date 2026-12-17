@@ -14,14 +14,8 @@ npm run dev                  # http://localhost:3000
 
 ## Settings (`.env.local`)
 
-Both settings are optional. To change them, create `.env.local` next to `package.json`:
-
-```bash
-# Epsimo AI Agents API. Change it only to use another deployment.
-NEXT_PUBLIC_EPSIMO_API_URL=https://backend2.epsimoagents.com
-# Assistant to chat with (see below). Empty: an email sign-in uses the account's main agent.
-NEXT_PUBLIC_EPSIMO_ASSISTANT_ID=
-```
+Both settings are optional. To change them, copy `.env.example` to `.env.local` (next to
+`package.json`) and edit it. `.env.example` lists the settings with their defaults.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
@@ -29,8 +23,8 @@ NEXT_PUBLIC_EPSIMO_ASSISTANT_ID=
 | `NEXT_PUBLIC_EPSIMO_ASSISTANT_ID` | empty | Assistant to chat with. Empty: an email sign-in uses the account's main agent. |
 
 `NEXT_PUBLIC_` values are built into the browser code. Never put an API key or a password in them.
-Restart `npm run dev` after changing `.env.local`. If you use git, add `node_modules/`, `.next/`
-and `.env*.local` to `.gitignore`.
+Restart `npm run dev` after changing `.env.local`. The app's `.gitignore` keeps `.env*.local`,
+`node_modules/` and `.next/` out of git.
 
 To get an assistant ID: `epsimo init`, `epsimo deploy` (creates the assistants in `epsimo.yaml`),
 then `epsimo assistants --project-id <project_id from epsimo.yaml>`.
@@ -60,6 +54,7 @@ The assistant must be in the project your sign-in uses (an email sign-in uses yo
 - `components/ui/`: Button, Input and Modal used by those components.
 - `lib/api-client.ts`: calls the API (`api.get`, `api.post`, `api.stream` for `/runs/stream`).
 - `epsimo.yaml`: assistants for `epsimo deploy`.
+- `.env.example`: the settings above; copy it to `.env.local` to change them.
 
 If you host the app on your own domain, the API must allow that origin (CORS); `http://localhost:3000`
 works for local development.
