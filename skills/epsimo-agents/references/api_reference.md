@@ -1,6 +1,6 @@
-# Epsimo API Reference
+# Epsimo AI Agents API Reference
 
-Complete reference for the Epsimo Agent Platform REST API.
+Complete reference for the Epsimo AI Agents REST API.
 
 **Base URL:** `https://backend2.epsimoagents.com`
 
@@ -34,6 +34,9 @@ Authorization: Bearer <access_token>
 Tokens expire after **1 hour**. Re-authenticate to get a new token.
 
 Responses from `/auth/login`, `/auth/signup` and `/projects` contain access tokens. Never print, echo or log them; the CLI and the skill's helper scripts mask them (first 6 characters, then `…`) when they print a response. Take credentials from `EPSIMO_API_KEY` or the cached login, never from a literal in a command.
+
+> [!NOTE]
+> People sign up with the shared Epsimo AI sign-up, https://apps.epsimoai.com/?signup=1 (one Epsimo AI account for LeadGenius, ContentGenius and Epsimo AI Agents), then create an API key in Epsimo AI Agents under API and access (https://chat2.epsimoagents.com/settings/api). `POST /auth/signup` below creates a separate account that works only in Epsimo AI Agents; the `epsimo` CLI and the helper scripts do not call it.
 
 ### POST /auth/signup
 
