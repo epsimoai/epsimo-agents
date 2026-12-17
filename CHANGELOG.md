@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the Epsimo CLI are documented here.
+All notable changes to the Epsimo AI Agents CLI are documented here.
 
 ---
 
@@ -14,6 +14,9 @@ All notable changes to the Epsimo CLI are documented here.
 - `scripts/credits.py buy` creates the checkout on the API host (`EPSIMO_API_URL`, default `https://backend2.epsimoagents.com`) instead of `https://api.epsimoagents.com`.
 - `bin/epsimo.js` (npm) looks for Python 3.8+ as `py -3`, `python`, `python3` on Windows (`python3`, `python` elsewhere, or `EPSIMO_PYTHON`), and says how to install `requests`/`pyyaml` when they are missing.
 - `pyproject.toml` and `.claude-plugin/plugin.json` say 0.3.6, like `package.json`.
+- `epsimo auth` and `scripts/auth.py login` no longer offer to create an account with `POST /auth/signup` when a login is rejected; that route created an account that works only in Epsimo AI Agents. They now print where to create the Epsimo AI account (https://apps.epsimoai.com/?signup=1) and the API key (API and access in Epsimo AI Agents) and to set it as `EPSIMO_API_KEY`. Logging in with an existing Epsimo AI Agents email and password works as before. `perform_signup()` is removed from `epsimo.auth` and the script, and `perform_login()`'s `attempt_signup_on_fail` argument is now `signup_hint_on_fail`.
+- `references/api_reference.md` says, above `POST /auth/signup`, that people sign up with the shared Epsimo AI sign-up and that this route creates a separate Epsimo AI Agents-only account.
+- Brand names in the docs, the skill, CLI help and messages, installer output, templates and package descriptions: "EpsimoAgents" and "EpsimoAI" are now "Epsimo AI Agents", and "Epsimo" alone is "Epsimo AI" (or "Epsimo AI Agents" where it means the platform, its projects or the CLI). Package, command and environment variable names, code identifiers, model names and URLs are unchanged. A test (`tests/test_brand_names.py`) keeps the old names out.
 
 ### Fixed
 - Script error messages name the running interpreter instead of `python3`; a missing `requests` prints how to run the script with `~/.epsimo/venv` or install it.
