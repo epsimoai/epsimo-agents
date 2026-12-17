@@ -39,10 +39,35 @@ def _is_token_expired(token):
         return True
 
 
+def api_key_from_env():
+    """The EPSIMO_API_KEY environment variable, or None when it is unset or blank."""
+    key = os.environ.get("EPSIMO_API_KEY", "").strip()
+    return key or None
+
+
 def get_token():
-    """Retrieve a valid JWT token, refreshing if necessary."""
-    
-    # Check if token file exists
+    """Return the credential to send as a Bearer token, or None.
+
+    Order: EPSIMO_API_KEY, then the unexpired token cached in ~/.epsimo_token by
+    `epsimo auth`, then a fresh login with EPSIMO_EMAIL and EPSIMO_PASSWORD.
+    """
+    key = api_key_from_env()
+    if key:
+        return key
+
+    token = get_cached_token()
+    if token:
+        return token
+
+    if os.environ.get("EPSIMO_EMAIL") and os.environ.get("EPSIMO_PASSWORD"):
+        return perform_login(os.environ.get("EPSIMO_EMAIL"), os.environ.get("EPSIMO_PASSWORD"))
+
+    # Return None instead of raising Error to let caller handle it (e.g. prompt login)
+    return None
+
+
+def get_cached_token():
+    """The unexpired token cached by an earlier login, or None."""
     if TOKEN_FILE.exists():
         try:
             # Files written before 0600 was enforced may be readable by other users.
@@ -55,14 +80,8 @@ def get_token():
                 token = data.get('access_token') or data.get('token') or data.get('jwt_token')
                 if token and not _is_token_expired(token):
                     return token
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, OSError, AttributeError):
             pass
-            
-    # Try logging in with env vars if file doesn't exist/is invalid
-    if os.environ.get("EPSIMO_EMAIL") and os.environ.get("EPSIMO_PASSWORD"):
-        return perform_login(os.environ.get("EPSIMO_EMAIL"), os.environ.get("EPSIMO_PASSWORD"))
-
-    # Return None instead of raising Error to let caller handle it (e.g. prompt login)
     return None
 
 def perform_signup(email, password):
@@ -111,9 +130,36 @@ def get_input_via_applescript(prompt, hidden=False):
     except subprocess.CalledProcessError:
         return None
 
+def stdin_is_terminal():
+    """True when stdin is an interactive terminal.
+
+    On Windows sys.stdin.isatty() is also True for NUL (stdin redirected from NUL),
+    so check that the handle is a real console there.
+    """
+    try:
+        if not sys.stdin or not sys.stdin.isatty():
+            return False
+    except (AttributeError, ValueError):
+        return False
+    if os.name != "nt":
+        return True
+    try:
+        import ctypes
+        import msvcrt
+        mode = ctypes.c_uint32()
+        handle = msvcrt.get_osfhandle(sys.stdin.fileno())
+        return bool(ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)))
+    except Exception:
+        return True
+
+
 def login_interactive():
     """Interactive login flow."""
     use_modal = os.environ.get("USE_GUI_PROMPT") == "1"
+    if not stdin_is_terminal() and not (use_modal and sys.platform == 'darwin'):
+        raise RuntimeError("epsimo auth needs a terminal to ask for the email and password. "
+                           "Without one, set EPSIMO_API_KEY (or EPSIMO_EMAIL and EPSIMO_PASSWORD) "
+                           "and run the command you need directly.")
     
     email = None
     if use_modal and sys.platform == 'darwin':

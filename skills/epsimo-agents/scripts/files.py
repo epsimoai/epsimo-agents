@@ -2,9 +2,9 @@
 import os
 import sys
 import argparse
-import requests
 import json
-from auth import get_token, get_project_token, API_BASE_URL
+from auth import get_token, get_project_token, API_BASE_URL, run_cli
+import requests  # imported after auth, which explains how to install it if missing
 from redact import print_json, safe_text
 
 def list_files(project_id, assistant_id):
@@ -31,8 +31,7 @@ def upload_file(project_id, assistant_id, file_path):
     headers = {"Authorization": f"Bearer {project_token}"}
     
     if not os.path.exists(file_path):
-        print(f"Error: File not found at {file_path}")
-        return
+        raise RuntimeError(f"File not found at {file_path}")
 
     with open(file_path, 'rb') as f:
         files = {'files': (os.path.basename(file_path), f)}
@@ -71,4 +70,4 @@ def main():
         upload_file(args.project_id, args.assistant_id, args.file)
 
 if __name__ == "__main__":
-    main()
+    run_cli(main)

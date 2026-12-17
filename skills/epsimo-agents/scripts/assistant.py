@@ -2,9 +2,9 @@
 import os
 import sys
 import argparse
-import requests
 import json
-from auth import get_token, get_project_token, API_BASE_URL
+from auth import get_token, get_project_token, API_BASE_URL, run_cli
+import requests  # imported after auth, which explains how to install it if missing
 from redact import print_json, safe_text
 
 def create_assistant(project_id, name, instructions, model, tools=None, public=False):
@@ -165,4 +165,4 @@ def main():
         update_assistant(args.project_id, args.assistant_id, args.name, args.instructions, args.model, tools=args.tools)
 
 if __name__ == "__main__":
-    main()
+    run_cli(main)

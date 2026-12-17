@@ -964,14 +964,23 @@ class TUI:
 
     # ── Main loop ───────────────────────────────────────────────────
     def run(self):
+        """Run the dashboard. Returns 1 when there is no credential or the API rejects it (401)."""
+        from .cli_smart import _fail, _status_of, NO_CREDENTIALS
         print(f"\n  {CYAN}Connecting to Epsimo...{RESET}")
         self.client = _client()
         if not self.client:
-            print(f"  {RED}❌ Not authenticated. Run 'epsimo auth' first.{RESET}")
-            return
+            return _fail(NO_CREDENTIALS)
 
         sp = Spinner("Connecting to Epsimo...", "connecting").start()
-        self.projects = _safe(lambda: self.client.projects.list(), []) or []
+        try:
+            self.projects = self.client.projects.list() or []
+        except Exception as e:
+            # 401: the key or login token was rejected. A 403 (e.g. a project-restricted
+            # epsimopk_ key) still opens the dashboard, as before.
+            if _status_of(e) == 401:
+                sp.stop()
+                return _fail(f"Could not connect to Epsimo: {e}")
+            self.projects = []
         if len(self.projects) == 1:
             self.proj_idx = 0
             sp.stop(f"{GREEN}✓ Connected — Project: {self._cur_pname()}{RESET}")
@@ -1026,6 +1035,6 @@ class TUI:
 def cmd_tui(args):
     """Launch the Epsimo terminal dashboard."""
     try:
-        TUI().run()
+        return TUI().run()
     except KeyboardInterrupt:
         print(f"\n\n  {CYAN}Goodbye! 👋{RESET}\n")

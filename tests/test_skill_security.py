@@ -180,7 +180,7 @@ class TokenMaskingTest(unittest.TestCase):
 
 class AuthScriptTest(unittest.TestCase):
     def run_login(self, argv, stdin=""):
-        auth_src = (SCRIPTS / "auth.py").read_text()
+        auth_src = (SCRIPTS / "auth.py").read_text(encoding="utf-8")
         out, err = io.StringIO(), io.StringIO()
         seen = {}
 
@@ -214,8 +214,8 @@ class AuthScriptTest(unittest.TestCase):
 
 class SkillContentTest(unittest.TestCase):
     def setUp(self):
-        self.skill_md = (SKILL / "SKILL.md").read_text()
-        self.version = json.loads((ROOT / "package.json").read_text())["version"]
+        self.skill_md = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        self.version = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
 
     def test_no_dev_scripts_in_skill(self):
         names = sorted(p.name for p in SCRIPTS.glob("*.py"))
@@ -234,7 +234,7 @@ class SkillContentTest(unittest.TestCase):
         self.assertNotIn("main/install", self.skill_md)
         self.assertIn(f"npm install -g epsimo-cli@{self.version}", self.skill_md)
         for installer in ("install.sh", "install.ps1"):
-            text = (ROOT / installer).read_text()
+            text = (ROOT / installer).read_text(encoding="utf-8")
             self.assertIn(f'"v{self.version}"', text, installer)
             self.assertNotIn("origin main", text, installer)
 

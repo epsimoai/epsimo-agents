@@ -215,9 +215,13 @@ These override or supplement `epsimo.yaml`:
 | Variable | Description |
 |----------|-------------|
 | `EPSIMO_API_URL` | Override the API base URL (default: `https://backend2.epsimoagents.com`) |
-| `EPSIMO_API_KEY` | JWT token for SDK authentication |
+| `EPSIMO_API_KEY` | EpsimoAgents API key (`epsimo_...`, from https://chat2.epsimoagents.com/settings/api), sent as a Bearer token |
 | `EPSIMO_EMAIL` | Email for automatic authentication |
 | `EPSIMO_PASSWORD` | Password for automatic authentication |
+
+The SDK, the `epsimo` commands and the skill's helper scripts pick the credential in one order: `EPSIMO_API_KEY`, then the token cached in `~/.epsimo_token` by `epsimo auth` (expired tokens are skipped), then a login with `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`. In the SDK, an `api_key` passed to `EpsimoClient(...)` comes first. While `EPSIMO_API_KEY` is set, the cached login token is not used.
+
+Project-restricted keys (`epsimopk_...`) cannot call `/projects/*`, which the SDK, the CLI and the scripts use to get a project token. Use a normal key (`epsimo_...`) or a login with these tools.
 
 ---
 

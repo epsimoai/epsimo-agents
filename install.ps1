@@ -83,12 +83,23 @@ if (-not (Test-Path $Venv)) {
     & $Python.Split(" ")[0] ($Python.Split(" ") | Select-Object -Skip 1) -m venv $Venv
 }
 
-$PipExe    = "$Venv\Scripts\pip.exe"
+$PythonExe = "$Venv\Scripts\python.exe"
 $EpsimoBin = "$Venv\Scripts\epsimo.exe"
 
 Write-Host "▸ Installing epsimo package..." -ForegroundColor Green
-& $PipExe install --quiet --upgrade pip 2>$null
-& $PipExe install --quiet -e $RepoDir
+# Native commands that write to stderr must not stop the script: in Windows
+# PowerShell 5.1, with $ErrorActionPreference = "Stop", a redirected stderr line
+# is a terminating error. pip.exe also cannot replace itself on Windows
+# ("To modify pip, please run ... python -m pip"), so upgrade with python -m pip.
+$ErrorActionPreference = "Continue"
+& $PythonExe -m pip install --quiet --upgrade pip 2>$null
+& $PythonExe -m pip install --quiet -e $RepoDir
+$PipExit = $LASTEXITCODE
+$ErrorActionPreference = "Stop"
+if ($PipExit -ne 0 -or -not (Test-Path $EpsimoBin)) {
+    Write-Host "✖ Could not install the epsimo package (pip exit code $PipExit)." -ForegroundColor Red
+    exit 1
+}
 
 # --- Add to PATH ---
 $UserPath = [Environment]::GetEnvironmentVariable("Path", "User")

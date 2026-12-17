@@ -1,4 +1,5 @@
 """The login token file is private (mode 600) and no token text reaches stdout."""
+import base64
 import contextlib
 import importlib.util
 import io
@@ -14,6 +15,14 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 FAKE_TOKEN = "header.payload-FAKE-TOKEN-0123456789.signature"
+# An unsigned JWT that expires in 2100, so the cached-token expiry check accepts it.
+FAKE_JWT = ".".join([
+    base64.urlsafe_b64encode(b'{"alg":"none"}').decode().rstrip("="),
+    base64.urlsafe_b64encode(b'{"exp":4102444800}').decode().rstrip("="),
+    "FAKE-TOKEN-signature",
+])
+# Windows has no POSIX permission bits: os.chmod only sets the read-only flag.
+POSIX_MODES = os.name != "nt"
 
 try:
     import requests  # noqa: F401
@@ -62,6 +71,10 @@ AUTH_MODULES = [
 
 
 class TokenFileTest(unittest.TestCase):
+    def assert_private(self, path):
+        if POSIX_MODES:
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+
     def setUp(self):
         self.home = tempfile.TemporaryDirectory()
         self.addCleanup(self.home.cleanup)
@@ -85,7 +98,7 @@ class TokenFileTest(unittest.TestCase):
                 module = load(relpath, name)
                 token, stdout, path = self.login(module, {"access_token": FAKE_TOKEN})
                 self.assertEqual(token, FAKE_TOKEN)
-                self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+                self.assert_private(path)
                 self.assertEqual(json.loads(path.read_text())["access_token"], FAKE_TOKEN)
                 self.assertNotIn("FAKE-TOKEN", stdout)
                 path.unlink()
@@ -98,7 +111,7 @@ class TokenFileTest(unittest.TestCase):
                 path.write_text("{}")
                 os.chmod(path, 0o644)
                 self.login(module, {"access_token": FAKE_TOKEN})
-                self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+                self.assert_private(path)
                 path.unlink()
 
     def test_reading_tightens_world_readable_file(self):
@@ -110,7 +123,7 @@ class TokenFileTest(unittest.TestCase):
                 os.chmod(module.TOKEN_FILE, 0o644)
                 with mock.patch.object(module, "_is_token_expired", return_value=False, create=True):
                     self.assertEqual(module.get_token(), FAKE_TOKEN)
-                self.assertEqual(stat.S_IMODE(module.TOKEN_FILE.stat().st_mode), 0o600)
+                self.assert_private(module.TOKEN_FILE)
                 module.TOKEN_FILE.unlink()
 
     def test_response_without_access_token_is_not_printed(self):
@@ -122,10 +135,12 @@ class TokenFileTest(unittest.TestCase):
 
     def test_skill_script_status_does_not_print_token(self):
         path = Path(self.home.name) / ".epsimo_token"
-        path.write_text(json.dumps({"access_token": FAKE_TOKEN}))
-        script = (ROOT / "skills/epsimo-agents/scripts/auth.py").read_text()
+        path.write_text(json.dumps({"access_token": FAKE_JWT}))
+        script = (ROOT / "skills/epsimo-agents/scripts/auth.py").read_text(encoding="utf-8")
         out = io.StringIO()
-        with mock.patch.dict(os.environ, {"HOME": self.home.name}), \
+        env = {k: v for k, v in os.environ.items() if not k.startswith("EPSIMO_")}
+        env.update(HOME=self.home.name, USERPROFILE=self.home.name)  # Path.home() reads USERPROFILE on Windows
+        with mock.patch.dict(os.environ, env, clear=True), \
                 mock.patch.object(sys, "argv", ["auth.py"]), \
                 contextlib.redirect_stdout(out):
             exec(compile(script, "auth.py", "exec"), {"__name__": "__main__"})
@@ -135,7 +150,7 @@ class TokenFileTest(unittest.TestCase):
     def test_client_error_output_redacts_tokens(self):
         sys.path.insert(0, str(ROOT))
         self.addCleanup(sys.path.remove, str(ROOT))
-        with mock.patch.dict(os.environ, {"HOME": self.home.name}):
+        with mock.patch.dict(os.environ, {"HOME": self.home.name, "USERPROFILE": self.home.name}):
             client_module = importlib.import_module("epsimo.client")
         session = mock.Mock()
         session.headers = {}
@@ -144,7 +159,7 @@ class TokenFileTest(unittest.TestCase):
         with mock.patch.object(client_module.requests, "Session", return_value=session, create=True):
             client = client_module.EpsimoClient(api_key="k")
         out = io.StringIO()
-        with contextlib.redirect_stdout(out), self.assertRaises(Exception):
+        with contextlib.redirect_stderr(out), self.assertRaises(Exception):  # errors go to stderr
             client.request("GET", "/x")
         self.assertIn("[redacted]", out.getvalue())
         self.assertNotIn("FAKE-TOKEN", out.getvalue())

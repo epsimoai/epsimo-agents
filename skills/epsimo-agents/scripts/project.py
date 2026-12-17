@@ -2,9 +2,9 @@
 import os
 import sys
 import argparse
-import requests
 import json
-from auth import get_token, API_BASE_URL
+from auth import get_token, API_BASE_URL, run_cli
+import requests  # imported after auth, which explains how to install it if missing
 from redact import print_json, safe_text
 
 def list_projects(show_secrets=False):
@@ -61,4 +61,4 @@ def main():
         create_project(args.name, args.description, args.show_secrets)
 
 if __name__ == "__main__":
-    main()
+    run_cli(main)
