@@ -8,23 +8,25 @@ import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
 import styles from './AuthModal.module.css';
 
+// One Epsimo AI account signs in to LeadGenius, ContentGenius and Epsimo AI Agents.
+// Accounts are created at the shared sign-up, not in this app.
+const SHARED_SIGNUP_URL = 'https://apps.epsimoai.com/?signup=1';
+
 interface AuthModalProps {
     isOpen: boolean;
     onClose: () => void;
     onSuccess?: () => void;
-    defaultTab?: 'login' | 'signup';
+    /** @deprecated Sign-in is the only tab; kept so existing callers still type-check. */
+    defaultTab?: 'login';
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({
     isOpen,
     onClose,
-    onSuccess,
-    defaultTab = 'login'
+    onSuccess
 }) => {
-    const [mode, setMode] = useState<'login' | 'signup'>(defaultTab);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [name, setName] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -36,26 +38,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setError(null);
 
         try {
-            if (mode === 'login') {
-                const response = await api.post('/auth/login', {
-                    body: { email, password }
-                });
-                login(response.jwt_token, response.main_agent_id, response.main_thread_id);
-            } else {
-                const response = await api.post('/auth/signup', {
-                    body: { email, password, name }
-                });
-                // Auto-login after signup
-                if (response.jwt_token) {
-                    login(response.jwt_token, response.main_agent_id, response.main_thread_id);
-                }
-            }
+            const response = await api.post('/auth/login', {
+                body: { email, password }
+            });
+            login(response.jwt_token, response.main_agent_id, response.main_thread_id);
 
             if (onSuccess) onSuccess();
             onClose();
         } catch (err: any) {
             console.error('Auth error:', err);
-            setError(err.message || `Failed to ${mode}. Please check your details.`);
+            setError(err.message || 'Failed to sign in. Please check your email and password.');
         } finally {
             setIsLoading(false);
         }
@@ -65,38 +57,28 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         <Modal
             isOpen={isOpen}
             onClose={onClose}
-            title={mode === 'login' ? 'Welcome Back' : 'Create Account'}
+            title="Welcome Back"
             size="sm"
             footer={
                 <div className={styles.footer}>
                     <p>
-                        {mode === 'login' ? "Don't have an account? " : "Already have an account? "}
-                        <button
-                            type="button"
-                            className={styles.switchBtn}
-                            onClick={() => {
-                                setMode(mode === 'login' ? 'signup' : 'login');
-                                setError(null);
-                            }}
+                        No account yet?{' '}
+                        <a
+                            href={SHARED_SIGNUP_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={styles.signupLink}
                         >
-                            {mode === 'login' ? 'Sign up' : 'Log in'}
-                        </button>
+                            Create your free Epsimo AI account
+                        </a>
+                    </p>
+                    <p className={styles.signupNote}>
+                        Signed up with your Epsimo AI account? Use an API key from API and access.
                     </p>
                 </div>
             }
         >
             <form onSubmit={handleSubmit} className={styles.form}>
-                {mode === 'signup' && (
-                    <Input
-                        label="Full Name"
-                        placeholder="John Doe"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        required
-                        fullWidth
-                    />
-                )}
-
                 <Input
                     type="email"
                     label="Email"
@@ -130,7 +112,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     fullWidth
                     isLoading={isLoading}
                 >
-                    {mode === 'login' ? 'Sign In' : 'Create Account'}
+                    Sign In
                 </Button>
             </form>
         </Modal>

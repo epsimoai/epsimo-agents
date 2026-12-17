@@ -7,17 +7,19 @@
     color: var(--text-secondary);
 }
 
-.switchBtn {
-    background: none;
-    border: none;
+.signupLink {
     color: var(--color-primary);
     font-weight: 500;
-    cursor: pointer;
-    padding: 0 4px;
+    text-decoration: none;
 }
 
-.switchBtn:hover {
+.signupLink:hover {
     text-decoration: underline;
+}
+
+.signupNote {
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
 }
 
 .form {
