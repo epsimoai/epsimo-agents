@@ -7,6 +7,7 @@ All notable changes to the Epsimo CLI are documented here.
 ## [Unreleased]
 
 ### Changed
+- Sign-up instructions (SKILL.md, README, docs/getting-started.md and `epsimo auth --help`): create the Epsimo AI account at the shared sign-up https://apps.epsimoai.com/?signup=1 (one account for LeadGenius, ContentGenius and Epsimo AI Agents, 100 free one-time credits), then sign in to Epsimo AI Agents with "Sign in with your Epsimo AI account" and create an API key in API and access. Such an account has no Epsimo AI Agents password, so it uses `EPSIMO_API_KEY`. Before, the docs sent people to sign up at https://chat2.epsimoagents.com/login.
 - One credential order in the SDK, every `epsimo` command and the skill's helper scripts: `EPSIMO_API_KEY`, then the unexpired token cached in `~/.epsimo_token`, then a login with `EPSIMO_EMAIL`/`EPSIMO_PASSWORD` (the SDK's `api_key` argument comes first). Before, the CLI used a cached token before `EPSIMO_API_KEY` and the scripts ignored `EPSIMO_API_KEY`.
 - `epsimo whoami` reads the email from `/auth/user-info` and works with an API key; it also shows where the credential comes from (never its value).
 - Every error exits with a non-zero status, in the CLI and the scripts. `epsimo credits` and `epsimo db` without a subcommand print their own help and exit 2. API error bodies go to stderr.

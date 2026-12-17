@@ -642,7 +642,14 @@ Virtual Database integration. Follow up with: cd <project> && npm install""")
   epsimo auth                  Interactive login prompt
   epsimo auth --force          Re-authenticate even if already logged in
 
-You can also set EPSIMO_EMAIL and EPSIMO_PASSWORD environment variables.""")
+You can also set EPSIMO_EMAIL and EPSIMO_PASSWORD environment variables.
+
+No account yet? Create your Epsimo AI account at
+https://apps.epsimoai.com/?signup=1, then sign in to Epsimo AI Agents
+with "Sign in with your Epsimo AI account" and create an API key in
+API and access (https://chat2.epsimoagents.com/settings/api).
+Such an account has no Epsimo AI Agents password: set the key as
+EPSIMO_API_KEY instead of running epsimo auth.""")
     auth_parser.add_argument("--force", action="store_true",
         help="Force re-authentication even if a valid token exists")
     auth_parser.set_defaults(func=cmd_auth)

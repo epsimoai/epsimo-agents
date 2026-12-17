@@ -57,7 +57,7 @@ Web search results (`epsimo search`, the `search_tavily` and `ddg_search` tools)
 
 - Python 3.8 or later.
 - The `epsimo` command (see [Installation](#-installation)).
-- An EpsimoAgents account.
+- An Epsimo AI account (one account signs in to LeadGenius, ContentGenius and Epsimo AI Agents).
 
 ## Running the helper scripts
 
@@ -80,8 +80,9 @@ The scripts and the `epsimo` commands exit with status 0 on success and a non-ze
 
 The user sets up credentials; the agent never handles the secret values.
 
-- Sign up: create an EpsimoAgents account at https://chat2.epsimoagents.com/login. New accounts get 100 threads.
-- Get an API key: in EpsimoAgents open the account menu, then API and access (https://chat2.epsimoagents.com/settings/api), create a key and copy it; it is shown only once. API keys start with `epsimo_`.
+- Sign up: create your Epsimo AI account at https://apps.epsimoai.com/?signup=1. The same account signs in to LeadGenius, ContentGenius and Epsimo AI Agents, and new accounts get 100 free one-time credits.
+- Get an API key: sign in to Epsimo AI Agents at https://chat2.epsimoagents.com/login with "Sign in with your Epsimo AI account", open the account menu, then API and access (https://chat2.epsimoagents.com/settings/api), create a key and copy it; it is shown only once. API keys start with `epsimo_`.
+- An account created at the Epsimo AI sign-up has no Epsimo AI Agents password, so `epsimo auth` and `EPSIMO_EMAIL`/`EPSIMO_PASSWORD` do not work with it: use `EPSIMO_API_KEY`.
 - The user puts `EPSIMO_API_KEY`, or `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`, in their own environment (shell profile, a secrets manager, or an uncommitted `.env`), or runs `epsimo auth` themselves. `epsimo auth` asks for the password with hidden input.
 - The Python SDK (`EpsimoClient()`), every `epsimo` command and the helper scripts pick the credential in the same order: `EPSIMO_API_KEY`, then the token cached in `~/.epsimo_token` by `epsimo auth` or `scripts/auth.py login`, then a login with `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`. In the SDK, an `api_key` passed to `EpsimoClient(...)` comes before all of these. The key or token is sent as `Authorization: Bearer`.
 - While `EPSIMO_API_KEY` is set, a login token cached by `epsimo auth` is not used. To use the login, the user unsets `EPSIMO_API_KEY`.
