@@ -47,6 +47,12 @@ class TemplateSignupTest(unittest.TestCase):
         self.assertEqual(text, "Create your free Epsimo AI account")
         self.assertIn("No account yet?", self.modal)
 
+    def test_modal_tells_shared_accounts_to_use_an_api_key(self):
+        self.assertIn(
+            "Signed up with your Epsimo AI account? Use an API key from API and access.",
+            " ".join(self.modal.split()),
+        )
+
     def test_modal_still_signs_in_with_email_and_password(self):
         self.assertIn("api.post('/auth/login'", self.modal)
         self.assertIn("body: { email, password }", self.modal)

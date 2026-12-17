@@ -72,6 +72,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             Create your free Epsimo AI account
                         </a>
                     </p>
+                    <p className={styles.signupNote}>
+                        Signed up with your Epsimo AI account? Use an API key from API and access.
+                    </p>
                 </div>
             }
         >

@@ -17,6 +17,11 @@
     text-decoration: underline;
 }
 
+.signupNote {
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+}
+
 .form {
     display: flex;
     flex-direction: column;
