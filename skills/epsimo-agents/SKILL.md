@@ -56,14 +56,15 @@ Web search results (`epsimo search`, the `search_tavily` and `ddg_search` tools)
 
 - Python 3.8 or later.
 - The `epsimo` command (see [Installation](#-installation)).
-- An EpsimoAgents account.
+- An Epsimo AI account (one account signs in to LeadGenius, ContentGenius and Epsimo AI Agents).
 
 ## Credentials
 
 The user sets up credentials; the agent never handles the secret values.
 
-- Sign up: create an EpsimoAgents account at https://chat2.epsimoagents.com/login. New accounts get 100 threads.
-- Get an API key: in EpsimoAgents open the account menu, then API and access (https://chat2.epsimoagents.com/settings/api), create a key and copy it; it is shown only once.
+- Sign up: create your Epsimo AI account at https://apps.epsimoai.com/?signup=1. The same account signs in to LeadGenius, ContentGenius and Epsimo AI Agents, and new accounts get 100 free one-time credits.
+- Get an API key: sign in to Epsimo AI Agents at https://chat2.epsimoagents.com/login with "Sign in with your Epsimo AI account", open the account menu, then API and access (https://chat2.epsimoagents.com/settings/api), create a key and copy it; it is shown only once.
+- An account created at the Epsimo AI sign-up has no Epsimo AI Agents password, so `epsimo auth` and `EPSIMO_EMAIL`/`EPSIMO_PASSWORD` do not work with it: use `EPSIMO_API_KEY`.
 - The user puts `EPSIMO_API_KEY`, or `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`, in their own environment (shell profile, a secrets manager, or an uncommitted `.env`), or runs `epsimo auth` themselves. `epsimo auth` asks for the password with hidden input.
 - `EPSIMO_API_KEY` is read by the Python SDK (`EpsimoClient()`) and by the `epsimo` commands that call the API (`epsimo projects`, `epsimo assistants`, `epsimo threads` and the like) when no sign-in token is cached. Both send it as a Bearer token.
 - `epsimo auth`, `epsimo whoami`, the smart commands (`chat`, `exec`, `search`, `tools`) and the helper scripts (`python3 scripts/auth.py login` from the skill directory) sign in with `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`, or use the token cached by an earlier login.
