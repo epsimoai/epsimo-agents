@@ -12,7 +12,7 @@ from scripts.auth import get_token, API_BASE_URL, PY, setup_stdio
 
 def run_verification():
     """Create, check and delete a test project. Returns True when every step passed."""
-    print("🚀 Starting EpsimoAI Skill Verification")
+    print("🚀 Starting Epsimo AI Agents Skill Verification")
     
     # Auth
     print("\n🔑 Verifying Authentication...")

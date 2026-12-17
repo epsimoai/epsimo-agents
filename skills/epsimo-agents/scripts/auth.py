@@ -52,6 +52,19 @@ except ImportError:
 API_BASE_URL = os.environ.get("EPSIMO_API_URL", "https://backend2.epsimoagents.com")
 TOKEN_FILE = Path.home() / ".epsimo_token"
 
+# Shown after a failed interactive login. No account is created here: people sign up
+# once at the shared Epsimo AI sign-up, then use an Epsimo AI Agents API key.
+SIGNUP_HINT = (
+    "No Epsimo AI account yet, or you signed up with the Epsimo AI sign-up?\n"
+    "1. Create your Epsimo AI account at https://apps.epsimoai.com/?signup=1 "
+    "(one account for LeadGenius, ContentGenius and Epsimo AI Agents).\n"
+    "2. Sign in to Epsimo AI Agents at https://chat2.epsimoagents.com/login with "
+    "\"Sign in with your Epsimo AI account\", open API and access "
+    "(https://chat2.epsimoagents.com/settings/api) and create an API key.\n"
+    "3. Set the key as EPSIMO_API_KEY in your environment. An account created at the "
+    "Epsimo AI sign-up has no Epsimo AI Agents password, so `scripts/auth.py login` cannot log in with it."
+)
+
 
 def stdin_is_terminal():
     """True when stdin is an interactive terminal.
@@ -195,27 +208,6 @@ def get_project_token(project_id):
         raise ValueError(f"Failed to obtain project token for project {project_id}")
     return project_token
 
-def perform_signup(email, password):
-    """Register a new user."""
-    print(f"Attempting to register new user: {email}")
-    url = f"{API_BASE_URL}/auth/signup"
-    payload = {
-        "email": email,
-        "password": password
-    }
-    
-    try:
-        response = requests.post(url, json=payload)
-        response.raise_for_status()
-        print("✅ Signup successful! Logging in...")
-        return perform_login(email, password)
-    except requests.exceptions.HTTPError as e:
-        if e.response.status_code == 400: # Usually "User already exists" or validation error
-             print(f"⚠️ Signup failed: {e.response.text}")
-        else:
-             print(f"❌ Signup failed: {e}")
-        raise
-
 def get_input_via_applescript(prompt, hidden=False):
     """Ask for input in a macOS dialog (opt-in: --modal or USE_GUI_PROMPT=1).
 
@@ -238,8 +230,12 @@ def get_input_via_applescript(prompt, hidden=False):
     except subprocess.CalledProcessError:
         return None
 
-def perform_login(email, password, attempt_signup_on_fail=False):
-    """Login logic."""
+def perform_login(email, password, signup_hint_on_fail=False):
+    """Log in with an existing email and password and cache the token.
+
+    With signup_hint_on_fail, a rejected login also prints where to create an Epsimo AI
+    account and an API key. It never creates an account.
+    """
     if not email or not password:
         raise ValueError("Email and password are required.")
 
@@ -275,27 +271,18 @@ def perform_login(email, password, attempt_signup_on_fail=False):
 
     except requests.exceptions.HTTPError as e:
         print(f"❌ Login failed: {e}")
-        # If UNAUTHORIZED, it might mean user doesn't exist OR bad password.
-        if attempt_signup_on_fail and stdin_is_terminal():
-             print("\nUser might not exist or password is wrong.")
-             
-             # Check if we should use GUI for prompt
-             if sys.platform == 'darwin' and os.environ.get("USE_GUI_PROMPT"):
-                 # Simple popup confirming desire to signup? Hard to do strictly y/n
-                 # Just use CLI for choices for simplicity, or assume yes if they explicitly ran setup
-                 pass
-                 
-             choice = input("Do you want to create a new account with these credentials? (y/n): ")
-             if choice.lower() == 'y':
-                 return perform_signup(email, password)
+        if signup_hint_on_fail:
+            print("\nThis email has no Epsimo AI Agents password, or the password is wrong.",
+                  file=sys.stderr)
+            print(SIGNUP_HINT, file=sys.stderr)
         raise
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="EpsimoAI Authentication")
+    parser = argparse.ArgumentParser(description="Epsimo AI Agents authentication")
     subparsers = parser.add_subparsers(dest="command", help="Commands")
 
     # Login command
-    login_parser = subparsers.add_parser("login", help="Authenticate with EpsimoAI")
+    login_parser = subparsers.add_parser("login", help="Authenticate with Epsimo AI Agents")
     login_parser.add_argument("--email", help="Your email address (default: EPSIMO_EMAIL, else a prompt)")
     login_parser.add_argument("--password-stdin", action="store_true",
         help="Read the password from standard input (for scripts); otherwise EPSIMO_PASSWORD or a hidden prompt is used")
@@ -320,7 +307,7 @@ if __name__ == "__main__":
 
         if not email:
             if use_modal and sys.platform == 'darwin':
-                email = get_input_via_applescript("Enter your Epsimo Email:")
+                email = get_input_via_applescript("Enter your Epsimo AI Agents email:")
             elif not stdin_is_terminal():
                 print("Error: no email given, and there is no terminal to ask for it. "
                       "Pass --email or set EPSIMO_EMAIL.", file=sys.stderr)
@@ -336,7 +323,7 @@ if __name__ == "__main__":
             if 'EPSIMO_PASSWORD' in os.environ:
                 password = os.environ['EPSIMO_PASSWORD']
             elif use_modal and sys.platform == 'darwin':
-                password = get_input_via_applescript("Enter your Epsimo Password:", hidden=True)
+                password = get_input_via_applescript("Enter your Epsimo AI Agents password:", hidden=True)
             elif not stdin_is_terminal():
                 # On Windows getpass reads the console, not stdin: it would wait forever.
                 print("Error: no password given, and there is no terminal to ask for it. "
@@ -350,11 +337,11 @@ if __name__ == "__main__":
              sys.exit(1)
 
         try:
-            # We enable auto-signup prompt for interactive login
+            # A rejected login prints where to sign up and get an API key (no account is created).
             # Pass choice to use GUI prompts if needed
             if use_modal:
                 os.environ["USE_GUI_PROMPT"] = "1"
-            perform_login(email, password, attempt_signup_on_fail=True)
+            perform_login(email, password, signup_hint_on_fail=True)
         except requests.exceptions.HTTPError:
             sys.exit(1)  # perform_login printed the error
         except Exception as e:

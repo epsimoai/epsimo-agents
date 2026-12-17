@@ -1,6 +1,6 @@
 # Virtual Database Guide
 
-The Virtual Database is Epsimo's built-in persistent storage layer. Instead of managing a separate database, your assistants store structured data directly in thread state — queryable from the CLI, SDK, and frontend.
+The Virtual Database is Epsimo AI Agents' built-in persistent storage layer. Instead of managing a separate database, your assistants store structured data directly in thread state — queryable from the CLI, SDK, and frontend.
 
 ---
 

@@ -1,4 +1,4 @@
-# Contributing to Epsimo CLI
+# Contributing to Epsimo AI Agents CLI
 
 Thanks for your interest in contributing! This guide covers how to set up the project, make changes, and submit them.
 

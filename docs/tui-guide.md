@@ -1,6 +1,6 @@
 # TUI Dashboard Guide
 
-The Epsimo TUI (Terminal User Interface) is an interactive dashboard for managing your AI agents, projects, threads, and Virtual Database — all from the terminal.
+The Epsimo AI Agents TUI (Terminal User Interface) is an interactive dashboard for managing your AI agents, projects, threads, and Virtual Database — all from the terminal.
 
 ---
 
@@ -10,7 +10,7 @@ The Epsimo TUI (Terminal User Interface) is an interactive dashboard for managin
 epsimo tui
 ```
 
-You must be authenticated first (`epsimo auth`). The TUI connects to the Epsimo platform and loads your projects automatically.
+You must be authenticated first (`epsimo auth`). The TUI connects to the Epsimo AI Agents platform and loads your projects automatically.
 
 ---
 
@@ -18,7 +18,7 @@ You must be authenticated first (`epsimo auth`). The TUI connects to the Epsimo 
 
 ```
 ╔══════════════════════════════════════════════════════╗
-║  ⚡ Epsimo Dashboard — Main Menu                    ║
+║  ⚡ Epsimo AI Dashboard — Main Menu                 ║
 ╚══════════════════════════════════════════════════════╝
 
   Active project: My AI App

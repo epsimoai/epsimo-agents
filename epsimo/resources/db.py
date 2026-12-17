@@ -1,6 +1,6 @@
 class Database:
     """
-    The Database resource allows using Epsimo threads as a virtual structured storage.
+    The Database resource allows using Epsimo AI Agents threads as a virtual structured storage.
     It wraps thread state management into a familiar key-value or document-based interface.
     """
     def __init__(self, client):

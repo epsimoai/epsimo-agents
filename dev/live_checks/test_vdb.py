@@ -1,4 +1,4 @@
-"""Live check of the Virtual Database against the EpsimoAgents API (developer use).
+"""Live check of the Virtual Database against the Epsimo AI Agents API (developer use).
 
 Run from the repository root: EPSIMO_TEST_PROJECT_ID=<id> python3 dev/live_checks/test_vdb.py
 """

@@ -1,6 +1,6 @@
-# Getting Started with Epsimo
+# Getting Started with Epsimo AI Agents
 
-This guide walks you through installing the Epsimo CLI, creating your first project, and chatting with an AI assistant — all from the terminal.
+This guide walks you through installing the Epsimo AI Agents CLI, creating your first project, and chatting with an AI assistant — all from the terminal.
 
 ---
 
@@ -111,7 +111,7 @@ cd my-ai-app
 npm install
 ```
 
-This creates a ready-to-run Next.js project with the Epsimo React UI Kit pre-configured.
+This creates a ready-to-run Next.js project with the Epsimo AI React UI Kit pre-configured.
 
 ### Option B: Initialize in an existing directory
 
@@ -130,7 +130,7 @@ name: My AI App
 assistants:
   - name: default-assistant
     model: gpt-4o
-    instructions: You are a helpful AI assistant created via the Epsimo CLI.
+    instructions: You are a helpful AI assistant created via the Epsimo AI Agents CLI.
     tools:
       - type: retrieval
 ```
@@ -139,7 +139,7 @@ assistants:
 
 ## Step 4: Deploy Your Configuration
 
-Push the assistant configuration to the Epsimo platform:
+Push the assistant configuration to the Epsimo AI Agents platform:
 
 ```bash
 epsimo deploy

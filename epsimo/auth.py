@@ -13,6 +13,19 @@ from pathlib import Path
 API_BASE_URL = os.environ.get("EPSIMO_API_URL", "https://backend2.epsimoagents.com")
 TOKEN_FILE = Path.home() / ".epsimo_token"
 
+# Shown after a failed interactive login. No account is created here: people sign up
+# once at the shared Epsimo AI sign-up, then use an Epsimo AI Agents API key.
+SIGNUP_HINT = (
+    "No Epsimo AI account yet, or you signed up with the Epsimo AI sign-up?\n"
+    "1. Create your Epsimo AI account at https://apps.epsimoai.com/?signup=1 "
+    "(one account for LeadGenius, ContentGenius and Epsimo AI Agents).\n"
+    "2. Sign in to Epsimo AI Agents at https://chat2.epsimoagents.com/login with "
+    "\"Sign in with your Epsimo AI account\", open API and access "
+    "(https://chat2.epsimoagents.com/settings/api) and create an API key.\n"
+    "3. Set the key as EPSIMO_API_KEY in your environment. An account created at the "
+    "Epsimo AI sign-up has no Epsimo AI Agents password, so `epsimo auth` cannot log in with it."
+)
+
 
 def _write_token_file(data):
     """Write the login response to TOKEN_FILE, readable only by the current user (mode 600)."""
@@ -84,34 +97,6 @@ def get_cached_token():
             pass
     return None
 
-def perform_signup(email, password):
-    """Register a new user."""
-    print(f"Attempting to register new user: {email}")
-    url = f"{API_BASE_URL}/auth/signup"
-    payload = {
-        "email": email,
-        "password": password
-    }
-    
-    try:
-        response = requests.post(url, json=payload)
-        response.raise_for_status()
-        data = response.json()
-
-        if "verification" in data.get("message", "").lower():
-            print("✅ Account created! A verification email has been sent.")
-            print(f"📧 Check your inbox at {email} and verify your account.")
-            input("Press Enter after verifying your email...")
-
-        print("🔐 Logging in...")
-        return perform_login(email, password)
-    except requests.exceptions.HTTPError as e:
-        if e.response.status_code == 400:
-             print(f"⚠️ Signup failed: {e.response.text}")
-        else:
-             print(f"❌ Signup failed: {e}")
-        raise
-
 def get_input_via_applescript(prompt, hidden=False):
     """Get input using macOS native dialog."""
     try:
@@ -163,7 +148,7 @@ def login_interactive():
     
     email = None
     if use_modal and sys.platform == 'darwin':
-        email = get_input_via_applescript("Enter your Epsimo Email:")
+        email = get_input_via_applescript("Enter your Epsimo AI Agents email:")
     else:
         email = input("Email: ")
 
@@ -175,7 +160,7 @@ def login_interactive():
     if 'EPSIMO_PASSWORD' in os.environ:
         password = os.environ['EPSIMO_PASSWORD']
     elif use_modal and sys.platform == 'darwin':
-        password = get_input_via_applescript("Enter your Epsimo Password:", hidden=True)
+        password = get_input_via_applescript("Enter your Epsimo AI Agents password:", hidden=True)
     else:
         password = getpass.getpass("Password: ")
 
@@ -184,12 +169,16 @@ def login_interactive():
          return
 
     try:
-        perform_login(email, password, attempt_signup_on_fail=True)
+        perform_login(email, password, signup_hint_on_fail=True)
     except Exception:
         pass
 
-def perform_login(email, password, attempt_signup_on_fail=False):
-    """Login logic."""
+def perform_login(email, password, signup_hint_on_fail=False):
+    """Log in with an existing email and password and cache the token.
+
+    With signup_hint_on_fail, a rejected login also prints where to create an Epsimo AI
+    account and an API key. It never creates an account.
+    """
     if not email or not password:
         raise ValueError("Email and password are required.")
 
@@ -217,9 +206,8 @@ def perform_login(email, password, attempt_signup_on_fail=False):
 
     except requests.exceptions.HTTPError as e:
         print(f"❌ Login failed: {e}")
-        if attempt_signup_on_fail:
-             print("\nUser might not exist or password is wrong.")
-             choice = input("Do you want to create a new account with these credentials? (y/n): ")
-             if choice.lower() == 'y':
-                 return perform_signup(email, password)
+        if signup_hint_on_fail:
+            print("\nThis email has no Epsimo AI Agents password, or the password is wrong.",
+                  file=sys.stderr)
+            print(SIGNUP_HINT, file=sys.stderr)
         raise

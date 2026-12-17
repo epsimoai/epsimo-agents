@@ -184,7 +184,7 @@ class AuthScriptTest(unittest.TestCase):
         out, err = io.StringIO(), io.StringIO()
         seen = {}
 
-        def fake_login(email, password, attempt_signup_on_fail=False):
+        def fake_login(email, password, signup_hint_on_fail=False):
             seen["email"], seen["password"] = email, password
 
         env = {k: v for k, v in os.environ.items() if not k.startswith("EPSIMO_")}

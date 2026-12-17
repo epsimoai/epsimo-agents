@@ -1,8 +1,8 @@
-# Epsimo Agent Framework
+# Epsimo AI Agent Framework
 
 > **Beta Release (v0.3.3)** — Build AI-powered applications with agents, persistent threads, and Virtual Database state management.
 
-The Epsimo Agent Framework provides a unified **CLI**, **Python SDK**, and **React UI Kit** for building AI applications with:
+The Epsimo AI Agent Framework provides a unified **CLI**, **Python SDK**, and **React UI Kit** for building AI applications with:
 
 - 🤖 Multi-agent orchestration with streaming responses
 - 💾 Virtual Database — thread-based persistent state (no DB server needed)
@@ -14,7 +14,7 @@ The Epsimo Agent Framework provides a unified **CLI**, **Python SDK**, and **Rea
 **API Base URL:** `https://backend2.epsimoagents.com`
 **Web App:** [chat2.epsimoagents.com](https://chat2.epsimoagents.com/login)
 
-This repository holds the `epsimo-agents` agent skill (in [`skills/epsimo-agents/`](skills/epsimo-agents/SKILL.md)) and the source of the `epsimo` CLI, Python SDK and React UI Kit for [EpsimoAgents](https://chat2.epsimoagents.com/login). It is maintained by Epsimo AI.
+This repository holds the `epsimo-agents` agent skill (in [`skills/epsimo-agents/`](skills/epsimo-agents/SKILL.md)) and the source of the `epsimo` CLI, Python SDK and React UI Kit for [Epsimo AI Agents](https://chat2.epsimoagents.com/login). It is maintained by Epsimo AI.
 
 ## Install the agent skill
 
@@ -50,7 +50,7 @@ git clone https://github.com/epsimoai/epsimo-agents
 cd epsimo-agents/skills && zip -r epsimo-agents.zip epsimo-agents
 ```
 
-In Claude, open Customize > Skills and upload `epsimo-agents.zip`. Skills need "Code execution and file creation" turned on in Settings > Capabilities. For the skill to call the EpsimoAgents API, also allow network egress (on Team and Enterprise plans, an owner controls the allowed domains).
+In Claude, open Customize > Skills and upload `epsimo-agents.zip`. Skills need "Code execution and file creation" turned on in Settings > Capabilities. For the skill to call the Epsimo AI Agents API, also allow network egress (on Team and Enterprise plans, an owner controls the allowed domains).
 
 ### Kiro
 
@@ -94,8 +94,8 @@ npx skills add epsimoai/epsimo-agents
 
 | Variable | Status | Where to get it |
 | --- | --- | --- |
-| `EPSIMO_API_KEY` | Recommended | An EpsimoAgents API key (`epsimo_...`). The Python SDK, the `epsimo` CLI and the helper scripts send it as an `Authorization: Bearer` token |
-| `EPSIMO_EMAIL`, `EPSIMO_PASSWORD` | Optional alternative to `EPSIMO_API_KEY` | Your EpsimoAgents account email and password. `epsimo auth` uses them to log in and caches a token in `~/.epsimo_token` |
+| `EPSIMO_API_KEY` | Recommended | An Epsimo AI Agents API key (`epsimo_...`). The Python SDK, the `epsimo` CLI and the helper scripts send it as an `Authorization: Bearer` token |
+| `EPSIMO_EMAIL`, `EPSIMO_PASSWORD` | Optional alternative to `EPSIMO_API_KEY` | Your Epsimo AI Agents account email and password. `epsimo auth` uses them to log in and caches a token in `~/.epsimo_token` |
 | `EPSIMO_API_URL` | Optional | API base URL; set it only to target another API |
 
 Create your Epsimo AI account at https://apps.epsimoai.com/?signup=1: the same account signs in to LeadGenius, ContentGenius and Epsimo AI Agents, and new accounts get 100 free one-time credits. To get an API key, sign in to Epsimo AI Agents at https://chat2.epsimoagents.com/login with "Sign in with your Epsimo AI account", open the account menu, then API and access (https://chat2.epsimoagents.com/settings/api), create a key and copy it; it is shown only once. An account created at the Epsimo AI sign-up has no Epsimo AI Agents password, so it uses `EPSIMO_API_KEY`, not `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`. Keep keys and passwords out of chats, prompts and commits.
@@ -104,9 +104,9 @@ The SDK, the `epsimo` CLI and the helper scripts use the same order: `EPSIMO_API
 
 ### Sample prompt
 
-> List my EpsimoAgents projects and the assistants in the first project, then start a new thread with one of those assistants and show its Virtual Database state.
+> List my Epsimo AI Agents projects and the assistants in the first project, then start a new thread with one of those assistants and show its Virtual Database state.
 
-[EpsimoAgents homepage](https://chat2.epsimoagents.com/login)
+[Epsimo AI Agents homepage](https://chat2.epsimoagents.com/login)
 
 ---
 
@@ -215,8 +215,8 @@ See [docs/getting-started.md](docs/getting-started.md) for a detailed walkthroug
 | `epsimo auth` | Interactive login (email/password) |
 | `epsimo auth --force` | Re-authenticate even if already logged in |
 | `epsimo whoami` | Show current user email and thread usage |
-| `epsimo create <name>` | Scaffold a new Next.js app with Epsimo UI Kit |
-| `epsimo init` | Link current directory to a new Epsimo project |
+| `epsimo create <name>` | Scaffold a new Next.js app with Epsimo AI UI Kit |
+| `epsimo init` | Link current directory to a new Epsimo AI Agents project |
 | `epsimo init --name "Bot"` | Use a custom project name |
 | `epsimo deploy` | Sync `epsimo.yaml` assistants to the platform |
 

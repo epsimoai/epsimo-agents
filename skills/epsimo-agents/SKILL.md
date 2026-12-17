@@ -1,6 +1,6 @@
 ---
 name: epsimo-agents
-description: Comprehensive EpsimoAgents platform SDK and CLI for managing agents, projects, threads, Virtual Database, and frontend design. Build AI apps with persistent state, streaming conversations, and React UI kit.
+description: Comprehensive Epsimo AI Agents platform SDK and CLI for managing agents, projects, threads, Virtual Database, and frontend design. Build AI apps with persistent state, streaming conversations, and React UI kit.
 license: MIT
 compatibility: Requires Python 3.8 or later and the epsimo CLI (the epsimo-cli npm package at a pinned version, or pip install from a release tag of the source)
 metadata:
@@ -9,12 +9,12 @@ metadata:
   repository: https://github.com/epsimoai/epsimo-agents
 ---
 
-# Epsimo Agent Framework
+# Epsimo AI Agent Framework
 
 > [!NOTE]
 > This is a **Beta Release** (epsimo-cli 0.3.6). Features and APIs may evolve based on feedback.
 
-The Epsimo Agent Framework allows you to build sophisticated AI-powered applications with agents, persistent threads, and a "Virtual Database" state layer. It provides a unified **CLI** (with TUI dashboard and smart commands), a **Python SDK**, and a **React UI Kit**.
+The Epsimo AI Agent Framework allows you to build sophisticated AI-powered applications with agents, persistent threads, and a "Virtual Database" state layer. It provides a unified **CLI** (with TUI dashboard and smart commands), a **Python SDK**, and a **React UI Kit**.
 
 **Base URL:** `https://backend2.epsimoagents.com`  
 **Frontend URL:** `https://chat2.epsimoagents.com/login`
@@ -23,7 +23,7 @@ The Epsimo Agent Framework allows you to build sophisticated AI-powered applicat
 
 ## Safety rules
 
-Some commands change or delete data on the EpsimoAgents platform, run code there, or start a purchase. Run them only when the user explicitly asks for that exact action. Before running one, show the user the command and what it affects, then wait for a yes.
+Some commands change or delete data on the Epsimo AI Agents platform, run code there, or start a purchase. Run them only when the user explicitly asks for that exact action. Before running one, show the user the command and what it affects, then wait for a yes.
 
 | Action | What it affects |
 |--------|-----------------|
@@ -91,7 +91,7 @@ The user sets up credentials; the agent never handles the secret values.
 
 | Variable | Status | Description |
 |----------|--------|-------------|
-| `EPSIMO_API_KEY` | Required (or `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`) | EpsimoAgents API key (`epsimo_...`). Used first by the Python SDK, the `epsimo` commands and the helper scripts, sent as a Bearer token. |
+| `EPSIMO_API_KEY` | Required (or `EPSIMO_EMAIL` and `EPSIMO_PASSWORD`) | Epsimo AI Agents API key (`epsimo_...`). Used first by the Python SDK, the `epsimo` commands and the helper scripts, sent as a Bearer token. |
 | `EPSIMO_EMAIL` | Optional (alternative to `EPSIMO_API_KEY`, with `EPSIMO_PASSWORD`) | Account email. `epsimo auth` and `scripts/auth.py login` use it to log in; the SDK, the CLI and the scripts also log in with it when there is no key and no valid cached token. |
 | `EPSIMO_PASSWORD` | Optional (with `EPSIMO_EMAIL`) | Account password. |
 | `EPSIMO_API_URL` | Optional | API base URL (default `https://backend2.epsimoagents.com`); set it only to target another API. |
@@ -115,7 +115,7 @@ The user sets up credentials; the agent never handles the secret values.
 
 ## 🚀 Quick Start: Create an MVP in 3 Commands
 
-The fastest way to build an Epsimo app is using the project generator. `epsimo init` and `epsimo deploy` create a project and assistants on the platform (see [Safety rules](#safety-rules)).
+The fastest way to build an Epsimo AI Agents app is using the project generator. `epsimo init` and `epsimo deploy` create a project and assistants on the platform (see [Safety rules](#safety-rules)).
 
 ```bash
 # 1. Authenticate (the user runs this; it asks for the password)
@@ -263,7 +263,7 @@ Threads Used: 45/100
 |---------|-------------|
 | `epsimo projects` | List all projects (ids and names only) |
 | `epsimo projects --json` | List projects in JSON format. Project tokens are masked from epsimo-cli 0.3.6; 0.3.5 and earlier print them in full, so do not use `--json` with those versions. |
-| `epsimo create <name>` | Scaffold a full Next.js application with Epsimo (local files only) |
+| `epsimo create <name>` | Scaffold a full Next.js application with Epsimo AI Agents (local files only) |
 | `epsimo init` | Create a project on the platform and link the local directory to it |
 | `epsimo deploy` | Sync your `epsimo.yaml` configuration to the platform: creates or overwrites assistants (confirm first, see [Safety rules](#safety-rules)) |
 
@@ -381,7 +381,7 @@ Bot > The weather in Paris is currently sunny with a temperature of 18°C.
 
 ### TUI Dashboard
 
-A full terminal dashboard for managing your Epsimo platform.
+A full terminal dashboard for managing your Epsimo AI Agents platform.
 
 ```bash
 epsimo tui
@@ -984,7 +984,7 @@ token = get_token()  # never print it
 ## 📋 System Architecture
 
 ```
-Epsimo Platform
+Epsimo AI Agents Platform
 ├── Authentication Layer (JWT tokens)
 ├── Projects (top-level containers)
 │   ├── Assistants (AI agents with instructions)

@@ -32,7 +32,7 @@ def get_project(project_id, show_secrets=False):
     print_json(response.json(), show_secrets)
 
 def main():
-    parser = argparse.ArgumentParser(description="Manage EpsimoAI Projects")
+    parser = argparse.ArgumentParser(description="Manage Epsimo AI Agents projects")
     # Project responses carry project access tokens; they are masked unless --show-secrets is given.
     secrets = argparse.ArgumentParser(add_help=False)
     secrets.add_argument("--show-secrets", action="store_true",

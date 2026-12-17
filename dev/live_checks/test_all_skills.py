@@ -1,4 +1,4 @@
-"""Live check against the EpsimoAgents API (developer use, not part of the skill).
+"""Live check against the Epsimo AI Agents API (developer use, not part of the skill).
 
 Creates and deletes real projects, assistants and threads in the signed-in account.
 Run from the repository root: python3 dev/live_checks/test_all_skills.py

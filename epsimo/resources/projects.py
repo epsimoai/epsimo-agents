@@ -6,7 +6,7 @@ class Projects:
         """List all projects."""
         return self.client.request("GET", "/projects/")
 
-    def create(self, name, description="Epsimo Project"):
+    def create(self, name, description="Epsimo AI Agents project"):
         """Create a new project."""
         payload = {
             "name": name, 
