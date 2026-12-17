@@ -130,7 +130,7 @@ def update_assistant(project_id, assistant_id, name=None, instructions=None, mod
     print_json(response.json())
 
 def main():
-    parser = argparse.ArgumentParser(description="Manage EpsimoAI Assistants")
+    parser = argparse.ArgumentParser(description="Manage Epsimo AI Agents assistants")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     # List

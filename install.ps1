@@ -1,4 +1,4 @@
-# Epsimo CLI Installer for Windows
+# Epsimo AI Agents CLI Installer for Windows
 # Usage: download this file from a tagged release (not main), read it, then run it:
 #   Install:   powershell -ExecutionPolicy Bypass -File .\install.ps1
 #   Uninstall: powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
@@ -16,7 +16,7 @@ $Repo      = "epsimoai/epsimo-agents"
 
 # --- Uninstall ---
 if ($Uninstall) {
-    Write-Host "▸ Uninstalling Epsimo CLI..." -ForegroundColor Green
+    Write-Host "▸ Uninstalling Epsimo AI Agents CLI..." -ForegroundColor Green
     $BinDir = "$InstallDir\venv\Scripts"
     $UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
     if ($UserPath -like "*$BinDir*") {
@@ -28,12 +28,12 @@ if ($Uninstall) {
         Remove-Item -Recurse -Force $InstallDir
         Write-Host "▸ Removed $InstallDir" -ForegroundColor Green
     }
-    Write-Host "▸ ✅ Epsimo CLI uninstalled." -ForegroundColor Green
+    Write-Host "▸ ✅ Epsimo AI Agents CLI uninstalled." -ForegroundColor Green
     Write-Host "  Note: ~/.epsimo_token was preserved. Remove manually if desired."
     exit 0
 }
 
-Write-Host "▸ Epsimo CLI Installer" -ForegroundColor Green
+Write-Host "▸ Epsimo AI Agents CLI Installer" -ForegroundColor Green
 Write-Host ""
 
 # --- Check Python 3.8+ ---
@@ -114,7 +114,7 @@ if ($UserPath -notlike "*$BinDir*") {
 
 # --- Done ---
 Write-Host ""
-Write-Host "▸ ✅ Epsimo CLI installed successfully!" -ForegroundColor Green
+Write-Host "▸ ✅ Epsimo AI Agents CLI installed successfully!" -ForegroundColor Green
 Write-Host ""
 Write-Host "  Get started:"
 Write-Host "    epsimo auth          # Login to your account"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Epsimo CLI Installer for macOS / Linux
+# Epsimo AI Agents CLI Installer for macOS / Linux
 # Usage: download this file from a tagged release (not main), read it, then run it:
 #   Install:   bash install.sh
 #   Uninstall: bash install.sh --uninstall
@@ -28,19 +28,19 @@ error() { echo -e "${RED}✖${RESET} $*" >&2; }
 
 # --- uninstall ---
 if [ "${1:-}" = "--uninstall" ]; then
-  info "Uninstalling Epsimo CLI..."
+  info "Uninstalling Epsimo AI Agents CLI..."
   rm -f "$BIN_LINK" "$LOCAL_BIN/epsimo" 2>/dev/null || true
   if [ -d "$INSTALL_DIR" ]; then
     rm -rf "$INSTALL_DIR"
     info "Removed $INSTALL_DIR"
   fi
-  info "✅ Epsimo CLI uninstalled."
+  info "✅ Epsimo AI Agents CLI uninstalled."
   echo "  Note: ~/.epsimo_token was preserved. Remove manually if desired."
   exit 0
 fi
 
 # --- pre-flight ---
-info "Epsimo CLI Installer"
+info "Epsimo AI Agents CLI Installer"
 echo ""
 
 # Check Python 3.8+
@@ -126,7 +126,7 @@ fi
 
 # --- done ---
 echo ""
-info "✅ Epsimo CLI installed successfully!"
+info "✅ Epsimo AI Agents CLI installed successfully!"
 echo ""
 echo "  Get started:"
 echo "    epsimo auth          # Login to your account"

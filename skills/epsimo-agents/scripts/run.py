@@ -57,7 +57,7 @@ def stream_run(project_id, thread_id, message, assistant_id=None):
                     print(f"Raw: {safe_text(data_str)}")
 
 def main():
-    parser = argparse.ArgumentParser(description="Manage EpsimoAI Runs")
+    parser = argparse.ArgumentParser(description="Manage Epsimo AI Agents runs")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     # Stream

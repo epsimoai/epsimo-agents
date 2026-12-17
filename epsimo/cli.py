@@ -98,7 +98,7 @@ def cmd_buy(args):
 
 def cmd_auth(args):
     """Handle authentication."""
-    print("🔐 Authenticating Epsimo CLI...")
+    print("🔐 Authenticating Epsimo AI Agents CLI...")
     if api_key_from_env():
         print("ℹ️  EPSIMO_API_KEY is set: commands use it before any login token. "
               "Unset it to use the login from 'epsimo auth'.")
@@ -194,8 +194,8 @@ def cmd_threads(args):
         return _fail(f"Failed to fetch threads: {e}")
 
 def cmd_init(args):
-    """Initialize a new Epsimo project in the current directory."""
-    print("🚀 Initializing Epsimo project...")
+    """Initialize a new Epsimo AI Agents project in the current directory."""
+    print("🚀 Initializing Epsimo AI Agents project...")
     
     if os.path.exists("epsimo.yaml"):
         print("⚠️  epsimo.yaml already exists in this directory.")
@@ -222,7 +222,7 @@ def cmd_init(args):
     print(f"📁 Project Name: {project_name}")
     
     try:
-        print("Creating project on Epsimo platform...")
+        print("Creating project on Epsimo AI Agents platform...")
         project = client.projects.create(name=project_name)
         project_id = project["project_id"]
         print(f"✅ Project Created: {project_id}")
@@ -237,7 +237,7 @@ def cmd_init(args):
             {
                 "name": "default-assistant",
                 "model": "gpt-4o",
-                "instructions": "You are a helpful AI assistant created via the Epsimo CLI.",
+                "instructions": "You are a helpful AI assistant created via the Epsimo AI Agents CLI.",
                 "tools": [
                     {"type": "retrieval"}
                 ]
@@ -363,12 +363,12 @@ def cmd_db_set(args):
         return _fail(f"Failed to update database: {e}")
 
 def cmd_create(args):
-    """Scaffold a new Epsimo MVP project."""
+    """Scaffold a new Epsimo AI Agents MVP project."""
     project_name = args.name
     project_slug = project_name.lower().replace(" ", "-")
     target_dir = os.path.abspath(project_slug)
     
-    print(f"🏗️  Creating new Epsimo MVP project: {project_name}...")
+    print(f"🏗️  Creating new Epsimo AI Agents MVP project: {project_name}...")
     
     if os.path.exists(target_dir):
         return _fail(f"Directory {project_slug} already exists.")
@@ -412,7 +412,7 @@ def cmd_create(args):
                     dest_f.write(content)
 
         # 2. Copy UI components from the bundled templates (if available)
-        print("📦 Injecting Epsimo UI Kit...")
+        print("📦 Injecting Epsimo AI UI Kit...")
         src_ui_dir = os.path.join(base_dir, "templates", "components", "epsimo")
         dest_ui_dir = os.path.join(target_dir, "components", "epsimo")
         
@@ -585,13 +585,13 @@ def main():
 
     parser = argparse.ArgumentParser(
         prog="epsimo",
-        description="Epsimo Agent Framework CLI — build and manage AI-powered applications",
+        description="Epsimo AI Agent Framework CLI — build and manage AI-powered applications",
         formatter_class=F,
         epilog="""quick start:
   epsimo auth                  Log in to your account
   epsimo create "My AI App"    Scaffold a new project
   cd my-ai-app && epsimo init  Link directory to platform
-  epsimo deploy                Push config to Epsimo cloud
+  epsimo deploy                Push config to Epsimo AI Agents cloud
 
 docs: https://github.com/epsimoai/epsimo-agents"""
     )
@@ -600,7 +600,7 @@ docs: https://github.com/epsimoai/epsimo-agents"""
 
     # epsimo init
     init_parser = subparsers.add_parser("init",
-        help="Link current directory to a new Epsimo project on the platform",
+        help="Link current directory to a new Epsimo AI Agents project on the platform",
         formatter_class=F,
         epilog="""examples:
   epsimo init                  Use current directory name as project name
@@ -612,7 +612,7 @@ Creates epsimo.yaml with project config and a default assistant.""")
 
     # epsimo deploy
     deploy_parser = subparsers.add_parser("deploy",
-        help="Sync local epsimo.yaml configuration to the Epsimo platform",
+        help="Sync local epsimo.yaml configuration to the Epsimo AI Agents platform",
         formatter_class=F,
         epilog="""examples:
   epsimo deploy                Push assistants and config to the cloud
@@ -623,7 +623,7 @@ or updates existing ones that match by name.""")
 
     # epsimo create
     create_parser = subparsers.add_parser("create",
-        help="Scaffold a new Next.js project with Epsimo UI Kit pre-configured",
+        help="Scaffold a new Next.js project with Epsimo AI UI Kit pre-configured",
         formatter_class=F,
         epilog="""examples:
   epsimo create "Customer Support Bot"
@@ -636,7 +636,7 @@ Virtual Database integration. Follow up with: cd <project> && npm install""")
 
     # epsimo auth
     auth_parser = subparsers.add_parser("auth",
-        help="Authenticate with your Epsimo account (interactive email/password login)",
+        help="Authenticate with your Epsimo AI Agents account (interactive email/password login)",
         formatter_class=F,
         epilog="""examples:
   epsimo auth                  Interactive login prompt

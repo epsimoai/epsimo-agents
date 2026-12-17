@@ -23,7 +23,7 @@ def run_command(cmd, capture_output=True):
     return result.stdout.strip()
 
 def main():
-    print("🚀 Starting Epsimo Agent Skill Verification (CLI Version)...")
+    print("🚀 Starting Epsimo AI Agents Skill Verification (CLI Version)...")
     
     # 1. Auth Check - we do this in the root to ensure we have credentials
     print("\n1️⃣  Checking Authentication...")

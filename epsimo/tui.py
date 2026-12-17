@@ -1,4 +1,4 @@
-"""Epsimo TUI — interactive terminal dashboard (no curses dependency)."""
+"""Epsimo AI Agents TUI — interactive terminal dashboard (no curses dependency)."""
 import json
 import sys
 import os
@@ -179,7 +179,7 @@ class TUI:
     def _header(self, title):
         self._clear()
         print(f"{CYAN}{BOLD}╔══════════════════════════════════════════════════════╗{RESET}")
-        print(f"{CYAN}{BOLD}║  ⚡ Epsimo Dashboard — {title:<30}║{RESET}")
+        print(f"{CYAN}{BOLD}║  ⚡ Epsimo AI Dashboard — {title:<27}║{RESET}")
         print(f"{CYAN}{BOLD}╚══════════════════════════════════════════════════════╝{RESET}")
         print()
 
@@ -468,11 +468,11 @@ class TUI:
         # ── Step 3: Model ───────────────────────────────────────────
         print(f"\n  {BOLD}Step 3/4 — Model{RESET}")
         model_groups = [
-            ("Epsimo", [
-                ("Epsimo LLM AI",           "Epsimo default model"),
+            ("Epsimo AI", [
+                ("Epsimo LLM AI",           "Epsimo AI default model"),
                 ("Epsimo LLM AI (JSON)",    "Structured JSON output"),
                 ("Epsimo LLM AI (Small)",   "Fast & lightweight"),
-                ("Epsimo LLM AI (Big)",     "Most capable Epsimo model"),
+                ("Epsimo LLM AI (Big)",     "Most capable Epsimo AI model"),
             ]),
             ("OpenAI", [
                 ("GPT-5.5",                 "Most capable — agentic coding & professional work"),
@@ -966,12 +966,12 @@ class TUI:
     def run(self):
         """Run the dashboard. Returns 1 when there is no credential or the API rejects it (401)."""
         from .cli_smart import _fail, _status_of, NO_CREDENTIALS
-        print(f"\n  {CYAN}Connecting to Epsimo...{RESET}")
+        print(f"\n  {CYAN}Connecting to Epsimo AI Agents...{RESET}")
         self.client = _client()
         if not self.client:
             return _fail(NO_CREDENTIALS)
 
-        sp = Spinner("Connecting to Epsimo...", "connecting").start()
+        sp = Spinner("Connecting to Epsimo AI Agents...", "connecting").start()
         try:
             self.projects = self.client.projects.list() or []
         except Exception as e:
@@ -979,7 +979,7 @@ class TUI:
             # epsimopk_ key) still opens the dashboard, as before.
             if _status_of(e) == 401:
                 sp.stop()
-                return _fail(f"Could not connect to Epsimo: {e}")
+                return _fail(f"Could not connect to Epsimo AI Agents: {e}")
             self.projects = []
         if len(self.projects) == 1:
             self.proj_idx = 0
@@ -1033,7 +1033,7 @@ class TUI:
 
 
 def cmd_tui(args):
-    """Launch the Epsimo terminal dashboard."""
+    """Launch the Epsimo AI Agents terminal dashboard."""
     try:
         return TUI().run()
     except KeyboardInterrupt:

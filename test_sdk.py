@@ -11,7 +11,7 @@ from epsimo import EpsimoClient
 from scripts.auth import get_token
 
 def test_sdk():
-    print("🚀 Testing Epsimo Python SDK...")
+    print("🚀 Testing Epsimo AI Agents Python SDK...")
     
     # Authenticate
     token = get_token()

@@ -1,6 +1,6 @@
 # Configuration Reference
 
-The `epsimo.yaml` file is the central configuration for your Epsimo project. It defines your project identity, assistants, and their tools.
+The `epsimo.yaml` file is the central configuration for your Epsimo AI Agents project. It defines your project identity, assistants, and their tools.
 
 ---
 
@@ -199,7 +199,7 @@ Assistants that exist on the platform but are not in `epsimo.yaml` are **not del
 
 ## Available Models
 
-The `model` field accepts any model supported by the Epsimo platform. Common options:
+The `model` field accepts any model supported by the Epsimo AI Agents platform. Common options:
 
 | Model | Description |
 |-------|-------------|
@@ -215,7 +215,7 @@ These override or supplement `epsimo.yaml`:
 | Variable | Description |
 |----------|-------------|
 | `EPSIMO_API_URL` | Override the API base URL (default: `https://backend2.epsimoagents.com`) |
-| `EPSIMO_API_KEY` | EpsimoAgents API key (`epsimo_...`, from https://chat2.epsimoagents.com/settings/api), sent as a Bearer token |
+| `EPSIMO_API_KEY` | Epsimo AI Agents API key (`epsimo_...`, from https://chat2.epsimoagents.com/settings/api), sent as a Bearer token |
 | `EPSIMO_EMAIL` | Email for automatic authentication |
 | `EPSIMO_PASSWORD` | Password for automatic authentication |
 

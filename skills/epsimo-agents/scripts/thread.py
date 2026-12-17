@@ -54,7 +54,7 @@ def list_threads(project_id):
     print_json(response.json())
 
 def main():
-    parser = argparse.ArgumentParser(description="Manage EpsimoAI Threads")
+    parser = argparse.ArgumentParser(description="Manage Epsimo AI Agents threads")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     # List

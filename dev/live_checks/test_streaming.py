@@ -1,4 +1,4 @@
-"""Live check against the EpsimoAgents API (developer use, not part of the skill).
+"""Live check against the Epsimo AI Agents API (developer use, not part of the skill).
 
 Creates and deletes real projects, assistants and threads in the signed-in account.
 Run from the repository root: python3 dev/live_checks/test_streaming.py
@@ -126,7 +126,7 @@ def run_streaming_test():
                         try:
                             # Attempt to parse json to find content (structure varies, so we print raw for debug if needed)
                             # Or just heuristic text accumulation
-                             # Epsimo / LangGraph usually sends complex JSONs
+                             # Epsimo AI Agents / LangGraph usually sends complex JSONs
                             data_json = json.loads(data_str)
                             
                             # Heuristic extraction for various formats

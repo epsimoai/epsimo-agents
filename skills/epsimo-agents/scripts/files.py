@@ -48,7 +48,7 @@ def upload_file(project_id, assistant_id, file_path):
     print_json(response.json())
 
 def main():
-    parser = argparse.ArgumentParser(description="Manage EpsimoAI Assistant Files")
+    parser = argparse.ArgumentParser(description="Manage Epsimo AI Agents assistant files")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     # List
