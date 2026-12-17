@@ -117,7 +117,11 @@ class PackageDataTest(unittest.TestCase):
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.egg-info"))
         cls.env = isolated_env(cls.tmp)
         cls.env.pop("PYTHONPATH")
-        cls.expected = {f"epsimo/templates/components/{rel}" for rel in component_files()}
+        # Every template file: the components and the next-mvp app files `epsimo create` writes.
+        templates = ROOT / "epsimo" / "templates"
+        cls.expected = {f"epsimo/templates/{p.relative_to(templates).as_posix()}"
+                        for p in templates.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+        assert {f"epsimo/templates/components/{rel}" for rel in component_files()} <= cls.expected
 
     @classmethod
     def tearDownClass(cls):

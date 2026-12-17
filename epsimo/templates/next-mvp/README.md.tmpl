@@ -1,0 +1,65 @@
+# {{PROJECT_NAME}}
+
+A Next.js app made with `epsimo create`. It chats with an Epsimo AI Agents assistant and shows
+the thread's Virtual Database next to the chat.
+
+## Run it
+
+```bash
+npm install
+npm run dev                  # http://localhost:3000
+```
+
+`npm run build` makes a production build (it also type-checks the app).
+
+## Settings (`.env.local`)
+
+Both settings are optional. To change them, create `.env.local` next to `package.json`:
+
+```bash
+# Epsimo AI Agents API. Change it only to use another deployment.
+NEXT_PUBLIC_EPSIMO_API_URL=https://backend2.epsimoagents.com
+# Assistant to chat with (see below). Empty: an email sign-in uses the account's main agent.
+NEXT_PUBLIC_EPSIMO_ASSISTANT_ID=
+```
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `NEXT_PUBLIC_EPSIMO_API_URL` | `https://backend2.epsimoagents.com` | Epsimo AI Agents API the app calls. |
+| `NEXT_PUBLIC_EPSIMO_ASSISTANT_ID` | empty | Assistant to chat with. Empty: an email sign-in uses the account's main agent. |
+
+`NEXT_PUBLIC_` values are built into the browser code. Never put an API key or a password in them.
+Restart `npm run dev` after changing `.env.local`. If you use git, add `node_modules/`, `.next/`
+and `.env*.local` to `.gitignore`.
+
+To get an assistant ID: `epsimo init`, `epsimo deploy` (creates the assistants in `epsimo.yaml`),
+then `epsimo assistants --project-id <project_id from epsimo.yaml>`.
+
+## Sign in
+
+Click **Sign in** and choose one of:
+
+- **Email and password**: an Epsimo AI Agents account with a password.
+- **API key**: an Epsimo AI Agents API key (`epsimo_...`). Accounts made at the shared Epsimo AI
+  sign-up (https://apps.epsimoai.com/?signup=1) have no Epsimo AI Agents password: sign in to
+  Epsimo AI Agents with "Sign in with your Epsimo AI account", create a key in API and access,
+  and paste it here.
+
+The token or key is kept in memory for this browser tab only (`contexts/AuthContext.tsx`,
+`lib/api-client.ts`). It is never written to localStorage or a cookie. Reloading the page or
+**Sign out** clears it.
+
+A thread is created when you click **Start a conversation**; each new thread uses one thread credit.
+The assistant must be in the project your sign-in uses (an email sign-in uses your project named
+"main").
+
+## What is where
+
+- `app/page.tsx`: the page (sign-in, start a conversation, chat, Virtual Database).
+- `components/epsimo/`: Epsimo AI components (ThreadChat, DatabasePanel, AuthModal, BuyCredits).
+- `components/ui/`: Button, Input and Modal used by those components.
+- `lib/api-client.ts`: calls the API (`api.get`, `api.post`, `api.stream` for `/runs/stream`).
+- `epsimo.yaml`: assistants for `epsimo deploy`.
+
+If you host the app on your own domain, the API must allow that origin (CORS); `http://localhost:3000`
+works for local development.

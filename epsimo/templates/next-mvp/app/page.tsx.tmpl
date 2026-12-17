@@ -1,26 +1,83 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { ThreadChat } from "@/components/epsimo";
+import { ThreadChat, AuthModal } from "@/components/epsimo";
 import DatabasePanel from "@/components/epsimo/DatabasePanel/DatabasePanel";
+import { Button } from "@/components/ui/Button/Button";
+import { useAuth } from "@/contexts/AuthContext";
+import { api } from "@/lib/api-client";
 import styles from "./page.module.css";
 
+// The assistant to chat with. Set NEXT_PUBLIC_EPSIMO_ASSISTANT_ID in .env.local after
+// `epsimo deploy` (see README.md). Without it, an email sign-in uses the account's main agent.
+const CONFIGURED_ASSISTANT_ID = process.env.NEXT_PUBLIC_EPSIMO_ASSISTANT_ID || "{{ASSISTANT_ID}}";
+const ASSISTANT_ID = CONFIGURED_ASSISTANT_ID === "TODO_DEPLOY_FIRST" ? "" : CONFIGURED_ASSISTANT_ID;
+
+interface Thread {
+  thread_id: string;
+}
+
 export default function Home() {
+  const { user, method, isAuthenticated, logout } = useAuth();
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [threadId, setThreadId] = useState<string | null>(null);
+  const [isStarting, setIsStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   const [dbRefreshKey, setDbRefreshKey] = useState(0);
 
+  const assistantId = ASSISTANT_ID || user?.main_agent_id || "";
+
   const handleResponseComplete = useCallback(() => {
-    setDbRefreshKey(k => k + 1);
+    setDbRefreshKey((k) => k + 1);
   }, []);
+
+  // Creating a thread uses one thread credit, so it starts on a click, not on page load.
+  const startConversation = async () => {
+    setIsStarting(true);
+    setStartError(null);
+    try {
+      const thread = await api.post<Thread>("/threads/", {
+        body: { name: "{{PROJECT_NAME}} chat", assistant_id: assistantId },
+      });
+      setThreadId(thread.thread_id);
+    } catch (err) {
+      setStartError(err instanceof Error ? err.message : "Could not start a conversation.");
+    } finally {
+      setIsStarting(false);
+    }
+  };
+
+  const signOut = () => {
+    setThreadId(null);
+    logout();
+  };
 
   return (
     <main className={styles.main}>
       <header className={styles.header}>
-        <div className={styles.titleGroup}>
-          <h1>{{PROJECT_NAME}}</h1>
-          <span className={styles.version}>v0.1.0</span>
+        <div className={styles.headerRow}>
+          <div>
+            <div className={styles.titleGroup}>
+              <h1>{{PROJECT_NAME}}</h1>
+              <span className={styles.version}>v0.1.0</span>
+            </div>
+            <p>AI-Powered MVP built with Epsimo AI Agents</p>
+          </div>
+          <div className={styles.account}>
+            {isAuthenticated ? (
+              <>
+                <span className={styles.accountLabel}>
+                  {user?.email || (method === "api_key" ? "Signed in with an API key" : "Signed in")}
+                </span>
+                <Button variant="secondary" onClick={signOut}>
+                  Sign out
+                </Button>
+              </>
+            ) : (
+              <Button onClick={() => setIsAuthOpen(true)}>Sign in</Button>
+            )}
+          </div>
         </div>
-        <p>AI-Powered MVP built with Epsimo AI Agent Framework</p>
       </header>
 
       <div className={styles.content}>
@@ -29,13 +86,40 @@ export default function Home() {
         </aside>
 
         <section className={styles.chatSection}>
-          <ThreadChat
-            assistantId="{{ASSISTANT_ID}}"
-            onThreadCreated={setThreadId}
-            onResponseComplete={handleResponseComplete}
-          />
+          {threadId ? (
+            <ThreadChat key={threadId} threadId={threadId} onResponseComplete={handleResponseComplete} />
+          ) : (
+            <div className={styles.emptyState}>
+              {!isAuthenticated ? (
+                <>
+                  <h2>Sign in to chat</h2>
+                  <p>Use your Epsimo AI Agents email and password, or an API key from API and access.</p>
+                  <Button onClick={() => setIsAuthOpen(true)}>Sign in</Button>
+                </>
+              ) : assistantId ? (
+                <>
+                  <h2>Start a conversation</h2>
+                  <p>A new conversation uses one thread credit.</p>
+                  <Button onClick={startConversation} isLoading={isStarting}>
+                    Start a conversation
+                  </Button>
+                  {startError && <p className={styles.error}>{startError}</p>}
+                </>
+              ) : (
+                <>
+                  <h2>No assistant set</h2>
+                  <p>
+                    Run <code>epsimo deploy</code>, then put the assistant ID in <code>.env.local</code> as{" "}
+                    <code>NEXT_PUBLIC_EPSIMO_ASSISTANT_ID</code> and restart <code>npm run dev</code>.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
         </section>
       </div>
+
+      <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
     </main>
   );
 }

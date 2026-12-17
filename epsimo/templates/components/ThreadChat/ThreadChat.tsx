@@ -608,22 +608,10 @@ export default function ThreadChat({ threadId, onBack, className, showHeader = t
                 formData.append('files', file);
             });
 
-            const response = await fetch(
-                `${process.env.NEXT_PUBLIC_API_URL || 'https://backend2.epsimoagents.com'}/assistants/${thread.assistant_id}/files`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`
-                    },
-                    body: formData
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error(`Upload failed: ${response.status} ${response.statusText}`);
-            }
-
-            const result = await response.json();
+            // api-client sends the in-memory sign-in token and the NEXT_PUBLIC_EPSIMO_API_URL base.
+            const result = await api.post(`/assistants/${thread.assistant_id}/files`, {
+                body: formData
+            });
             console.log('Files uploaded successfully:', result);
 
             // Add a system message to indicate files were uploaded

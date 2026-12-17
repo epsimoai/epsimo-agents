@@ -1,0 +1,178 @@
+// Small client for the Epsimo AI Agents API (backend2).
+//
+// The sign-in token (a login JWT or an Epsimo AI Agents API key) lives in memory only:
+// contexts/AuthContext.tsx sets it with setAuthToken() and clears it on sign-out. It is never
+// written to localStorage or a cookie, so reloading the tab signs you out.
+
+export const API_BASE_URL = (
+    process.env.NEXT_PUBLIC_EPSIMO_API_URL || 'https://backend2.epsimoagents.com'
+).replace(/\/+$/, '');
+
+/** Fired on window when the API answers 401; AuthContext signs out. */
+export const UNAUTHORIZED_EVENT = 'epsimo:unauthorized';
+
+let authToken: string | null = null;
+
+export function setAuthToken(token: string | null): void {
+    authToken = token;
+}
+
+export function getAuthToken(): string | null {
+    return authToken;
+}
+
+export class ApiError extends Error {
+    status: number;
+    detail: unknown;
+
+    constructor(message: string, status: number, detail?: unknown) {
+        super(message);
+        this.name = 'ApiError';
+        this.status = status;
+        this.detail = detail;
+    }
+}
+
+export interface RequestOptions {
+    /** JSON-serialisable value, or FormData for file uploads. */
+    body?: unknown;
+    query?: Record<string, string | number | boolean | undefined>;
+    headers?: Record<string, string>;
+    signal?: AbortSignal;
+}
+
+function buildUrl(path: string, query?: RequestOptions['query']): string {
+    let url = `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+    if (query) {
+        const params = new URLSearchParams();
+        for (const [key, value] of Object.entries(query)) {
+            if (value !== undefined) params.append(key, String(value));
+        }
+        const qs = params.toString();
+        if (qs) url += `?${qs}`;
+    }
+    return url;
+}
+
+function buildHeaders(accept: string, options: RequestOptions): Record<string, string> {
+    const headers: Record<string, string> = { Accept: accept };
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+    if (options.body !== undefined && !(options.body instanceof FormData)) {
+        headers['Content-Type'] = 'application/json';
+    }
+    return { ...headers, ...options.headers };
+}
+
+function encodeBody(body: unknown): BodyInit | undefined {
+    if (body === undefined) return undefined;
+    if (body instanceof FormData) return body;
+    return JSON.stringify(body);
+}
+
+// FastAPI errors are {"detail": "..."} or {"detail": [{"msg": "..."}]} for validation errors.
+function errorMessage(data: unknown, fallback: string): string {
+    if (data && typeof data === 'object') {
+        const record = data as Record<string, unknown>;
+        const detail = record.detail ?? record.message;
+        if (typeof detail === 'string' && detail) return detail;
+        if (Array.isArray(detail)) {
+            const msgs = detail
+                .map((d) => (d && typeof d === 'object' ? (d as Record<string, unknown>).msg : d))
+                .filter((m): m is string => typeof m === 'string');
+            if (msgs.length) return msgs.join('; ');
+        }
+    }
+    return fallback;
+}
+
+async function throwForStatus(response: Response): Promise<never> {
+    if (response.status === 401 && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
+    }
+    const fallback = `Request failed: ${response.status} ${response.statusText}`.trim();
+    let data: unknown = null;
+    const text = await response.text().catch(() => '');
+    try {
+        data = text ? JSON.parse(text) : null;
+    } catch {
+        data = text;
+    }
+    throw new ApiError(errorMessage(data, fallback), response.status, data);
+}
+
+async function request<T = any>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
+    const response = await fetch(buildUrl(path, options.query), {
+        method,
+        headers: buildHeaders('application/json', options),
+        body: encodeBody(options.body),
+        signal: options.signal,
+    });
+    if (!response.ok) await throwForStatus(response);
+    if (response.status === 204) return undefined as T;
+    const text = await response.text();
+    return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/**
+ * POST and read a server-sent event stream (used by /runs/stream).
+ * Yields each `data:` line parsed as JSON; the `event:` name before it is copied onto the
+ * parsed value as `.event` (also on arrays), the way ThreadChat reads it.
+ */
+async function* stream(path: string, options: RequestOptions = {}): AsyncGenerator<any> {
+    const response = await fetch(buildUrl(path, options.query), {
+        method: 'POST',
+        headers: buildHeaders('text/event-stream', options),
+        body: encodeBody(options.body),
+        signal: options.signal,
+    });
+    if (!response.ok) await throwForStatus(response);
+
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error('No readable stream in the response');
+
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let currentEvent: string | null = null;
+
+    try {
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() ?? '';
+
+            for (const raw of lines) {
+                const line = raw.trim();
+                if (!line) continue;
+                if (line.startsWith('event:')) {
+                    currentEvent = line.slice(6).trim();
+                    continue;
+                }
+                if (!line.startsWith('data:')) continue;
+                const data = line.slice(5).trim();
+                if (data === '[DONE]') return;
+                try {
+                    const parsed = JSON.parse(data);
+                    if (currentEvent && parsed !== null && typeof parsed === 'object' && !parsed.event) {
+                        parsed.event = currentEvent;
+                    }
+                    yield parsed;
+                } catch {
+                    console.warn('Skipping a stream line that is not JSON:', data.slice(0, 200));
+                }
+                currentEvent = null;
+            }
+        }
+    } finally {
+        reader.releaseLock();
+    }
+}
+
+export const api = {
+    get: <T = any>(path: string, options?: RequestOptions) => request<T>('GET', path, options),
+    post: <T = any>(path: string, options?: RequestOptions) => request<T>('POST', path, options),
+    put: <T = any>(path: string, options?: RequestOptions) => request<T>('PUT', path, options),
+    delete: <T = any>(path: string, options?: RequestOptions) => request<T>('DELETE', path, options),
+    stream,
+};
