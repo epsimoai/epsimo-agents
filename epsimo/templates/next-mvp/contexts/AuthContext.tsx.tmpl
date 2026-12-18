@@ -16,8 +16,8 @@ export interface User {
     /** From POST /auth/login: the main agent and thread of the account's "main" project. */
     main_agent_id?: string;
     main_thread_id?: string;
-    thread_count?: number;
-    max_thread_count?: number;
+    // The thread balance is not here: /auth/user-info returns email, user_id and name only.
+    // CreditsDisplay reads it from GET /billing/status (lib/api-client.ts `billing.status`).
     [key: string]: unknown;
 }
 

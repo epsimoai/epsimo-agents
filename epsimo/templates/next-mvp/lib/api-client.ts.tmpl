@@ -176,3 +176,102 @@ export const api = {
     delete: <T = any>(path: string, options?: RequestOptions) => request<T>('DELETE', path, options),
     stream,
 };
+
+// --- Billing: what Epsimo AI Agents sells and the signed-in account's threads ---------------
+// backend2 owns the offer and the prices (Stripe). Never write a pack size or a price in the app:
+// show what GET /billing/catalog returns, so the amount shown is the amount Stripe charges.
+// Amounts are integers in the currency's smallest unit (cents for EUR), as Stripe returns them.
+
+export interface BillingPlan {
+    id: string;
+    name: string;
+    description: string;
+    threads_per_month: number;
+    interval: string;
+    amount: number;
+    currency: string;
+}
+
+export interface BillingPack {
+    id: string;
+    name: string;
+    description: string;
+    threads: number;
+    amount: number;
+    currency: string;
+}
+
+/** Volume tier of a custom purchase: every thread costs unit_amount when the total is >= min_threads. */
+export interface ThreadPriceTier {
+    min_threads: number;
+    unit_amount: number;
+    currency: string;
+}
+
+export interface CustomThreadsOffer {
+    min_threads: number;
+    max_threads: number;
+    tiers: ThreadPriceTier[];
+}
+
+export interface BillingCatalog {
+    plans: BillingPlan[];
+    packs: BillingPack[];
+    /** null when a custom number of threads is not on sale. */
+    custom: CustomThreadsOffer | null;
+    tax_inclusive: boolean;
+}
+
+export interface BillingSubscription {
+    plan_id: string | null;
+    plan_name: string | null;
+    threads_per_month: number | null;
+    status: string;
+    cancel_at_period_end: boolean;
+    current_period_end: string | null;
+    entitled: boolean;
+}
+
+export interface BillingPurchase {
+    pack_id: string;
+    credits: number;
+    amount_total: number;
+    currency: string;
+    refunded_amount: number;
+    created_at: string;
+}
+
+/** GET /billing/status. Threads left = thread_max - thread_counter (counts can be fractional). */
+export interface BillingStatus {
+    thread_counter: number;
+    thread_max: number;
+    plan_allowance: number;
+    plan_used: number;
+    plan_remaining: number;
+    pack_balance: number;
+    subscription: BillingSubscription | null;
+    has_billing_account: boolean;
+    purchases: BillingPurchase[];
+}
+
+/** item_id for a custom number of threads (POST /billing/checkout with kind "pack" and threads). */
+export const CUSTOM_PACK_ID = 'custom';
+
+export type CheckoutRequest =
+    | { kind: 'plan'; item_id: string }
+    | { kind: 'pack'; item_id: string; threads?: number };
+
+export interface CheckoutSession {
+    id: string;
+    /** Stripe Checkout page to send the buyer to. */
+    url: string;
+}
+
+export const billing = {
+    /** Plans, packs and the custom offer with their Stripe prices. Public: no sign-in needed. */
+    catalog: (signal?: AbortSignal) => request<BillingCatalog>('GET', '/billing/catalog', { signal }),
+    /** Balance, plan and purchases of the signed-in account. Project API keys (epsimopk_) get a 403. */
+    status: (signal?: AbortSignal) => request<BillingStatus>('GET', '/billing/status', { signal }),
+    /** Starts a Stripe Checkout. The threads are added by backend2 once Stripe confirms the payment. */
+    checkout: (body: CheckoutRequest) => request<CheckoutSession>('POST', '/billing/checkout', { body }),
+};
