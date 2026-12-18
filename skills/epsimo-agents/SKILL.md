@@ -12,7 +12,7 @@ metadata:
 # Epsimo AI Agent Framework
 
 > [!NOTE]
-> This is a **Beta Release** (epsimo-cli 0.3.8). Features and APIs may evolve based on feedback.
+> This is a **Beta Release** (epsimo-cli 0.3.9). Features and APIs may evolve based on feedback.
 
 The Epsimo AI Agent Framework allows you to build sophisticated AI-powered applications with agents, persistent threads, and a "Virtual Database" state layer. It provides a unified **CLI** (with TUI dashboard and smart commands), a **Python SDK**, and a **React UI Kit**.
 
@@ -141,8 +141,8 @@ Your AI app is now live with persistent conversations, Virtual Database state, a
 Needs Node.js 14 or later and Python 3.8 or later.
 
 ```bash
-npm install -g epsimo-cli@0.3.8
-epsimo --version   # epsimo 0.3.8
+npm install -g epsimo-cli@0.3.9
+epsimo --version   # epsimo 0.3.9
 ```
 
 Pin the version, and upgrade on purpose after reading the [changelog](https://github.com/epsimoai/epsimo-agents/blob/main/CHANGELOG.md). The npm package runs the bundled Python code. npm does not install the Python packages it needs: if `requests` or `pyyaml` is missing, install them with `python3 -m pip install "requests>=2.28.0" "pyyaml>=6.0"` (Windows: `py -3 -m pip install "requests>=2.28.0" "pyyaml>=6.0"`).
@@ -158,17 +158,17 @@ The repository also has `install.sh` (macOS and Linux) and `install.ps1` (Window
 macOS and Linux:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.8/install.sh
+curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.9/install.sh
 less install.sh
-EPSIMO_VERSION=v0.3.8 bash install.sh
+EPSIMO_VERSION=v0.3.9 bash install.sh
 ```
 
 Windows (PowerShell):
 
 ```powershell
-Invoke-WebRequest -UseBasicParsing -OutFile install.ps1 https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.8/install.ps1
+Invoke-WebRequest -UseBasicParsing -OutFile install.ps1 https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.9/install.ps1
 notepad install.ps1
-$env:EPSIMO_VERSION = "v0.3.8"; powershell -ExecutionPolicy Bypass -File .\install.ps1
+$env:EPSIMO_VERSION = "v0.3.9"; powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 The installer clones that release tag into `~/.epsimo/repo` (Windows: `%USERPROFILE%\.epsimo\repo`), installs it in the virtual environment `~/.epsimo/venv` (Windows: `%USERPROFILE%\.epsimo\venv`) and puts `epsimo` on the PATH. `requests` is installed only in that virtual environment (see [Running the helper scripts](#running-the-helper-scripts)).
@@ -180,7 +180,7 @@ The Python package is not published on PyPI; install it from a release tag of th
 ```bash
 git clone https://github.com/epsimoai/epsimo-agents.git
 cd epsimo-agents
-git checkout v0.3.8   # a release tag, not main
+git checkout v0.3.9   # a release tag, not main
 pip install .
 ```
 
@@ -1026,7 +1026,7 @@ Client Tools
 
 ---
 
-**Version:** 0.3.8  
+**Version:** 0.3.9  
 **License:** MIT  
 **Author:** Epsimo AI
 
