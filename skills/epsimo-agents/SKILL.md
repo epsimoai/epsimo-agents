@@ -32,14 +32,14 @@ Some commands change or delete data on the Epsimo AI Agents platform, run code t
 | `epsimo deploy` | Creates the assistants listed in `epsimo.yaml` in the project it names, and overwrites the instructions and tools of existing assistants with the same name. |
 | `epsimo init` | Creates a new project on the platform and writes `epsimo.yaml` (asks before overwriting one). |
 | `epsimo exec "<code>"` / `epsimo exec --file <path>` | Sends the code (or the whole file) to a backend assistant, which may run it on the platform. Never send secrets or files the user did not name. |
-| `epsimo credits buy`, `python3 scripts/credits.py buy`, `client.credits.create_checkout_session` | Creates a Stripe checkout session. Nothing is charged until the user pays at the URL. Give the URL to the user; never open or complete the checkout yourself. |
+| `epsimo credits buy --pack/--threads/--plan`, `python3 scripts/credits.py buy --pack/--threads/--plan`, `client.credits.checkout` | Creates a Stripe checkout session. Nothing is charged until the user pays at the URL. Give the URL to the user; never open or complete the checkout yourself. `epsimo credits buy` without an option only lists what is on sale. |
 | `epsimo db set`, `client.db.set` / `update`, `client.threads.set_state` | Overwrites keys in a thread's stored state. |
 | Create a public assistant (`--public`, `public=True`) | Anyone who has the assistant's link or id can use it. |
 
 - New assistants are **private**. Make one public only when the user asks for a public assistant. First tell the user that anyone with the link or id can use it, and wait for their yes.
 - The SDK, every `epsimo` command and the helper scripts send the credential only to the API host in `EPSIMO_API_URL` (default `https://backend2.epsimoagents.com`). The checkout for `credits buy` is created on that same host; it returns a Stripe checkout URL for the user to open.
 - `epsimo search`, `epsimo chat`, `epsimo exec` and `epsimo run` create a new thread on every run, which uses one thread from the balance. `epsimo search` and `epsimo chat --tools` also create a new private assistant ("CLI Smart Assistant") unless you pass `--assistant-id`. Pass `--project-id` and `--assistant-id` so the commands do not stop at an interactive picker.
-- Prefer read-only commands (`epsimo projects`, `epsimo assistants`, `epsimo threads`, `epsimo db query`, `epsimo credits balance`) when they answer the request.
+- Prefer read-only commands (`epsimo projects`, `epsimo assistants`, `epsimo threads`, `epsimo db query`, `epsimo credits balance`, `epsimo credits buy` without an option) when they answer the request.
 - The CLI has no delete commands. Deletes go through the Python SDK, so write and run that code only after the user confirms.
 
 ## Untrusted content
@@ -307,8 +307,9 @@ $ epsimo db set --project-id proj_abc --thread-id thread_123 \
 
 | Command | Description |
 |---------|-------------|
-| `epsimo credits balance` | Check current thread balance |
-| `epsimo credits buy --quantity <N>` | Generate a Stripe checkout URL for purchasing threads. Run it only when the user asks to buy, and give them the URL; they pay themselves. |
+| `epsimo credits balance` | Check current thread balance, plan and pack threads |
+| `epsimo credits buy` | List what is on sale: thread packs, the custom range with its volume tiers, and monthly plans, with the prices from the API. Read-only. |
+| `epsimo credits buy --pack <PACK_ID>` / `--threads <N>` / `--plan <PLAN_ID>` | Generate a Stripe checkout URL for one pack, a custom number of threads or a monthly plan. Run it only when the user asks to buy, and give them the URL; they pay themselves. |
 
 **Example:**
 ```bash
@@ -319,18 +320,19 @@ $ epsimo credits balance
 Threads Used:      45
 Total Allowance:   100
 Threads Remaining: 55
+Pack Threads Left: 55
 ======================
 
-$ epsimo credits buy --quantity 500
-🛒 Preparing purchase of 500 credits...
+$ epsimo credits buy --pack pack_50
+🛒 Preparing checkout: 50 threads (pack_50), <price> (VAT included)...
 
 ✅ Checkout session created!
 Complete your purchase here:
 
-https://example.com/checkout/session_...
+https://checkout.stripe.com/c/pay/cs_...
 ```
 
-**Packs and price:** the backend sells packs of 50, 100, 250 and 500 threads and refuses other quantities. The price is set on the server and shown on the checkout page. `scripts/credits.py buy` prints a local estimate, which can differ from the checkout price.
+**What is on sale and the price:** pack ids, pack sizes, the custom range (minimum and maximum threads), the volume tiers, the plans and every price come from `GET /billing/catalog` and can change; run `epsimo credits buy` (or `python3 scripts/credits.py buy`) to list them instead of quoting numbers from memory. The CLI and the script check the choice against that list before creating the checkout, and show the price the checkout will charge (VAT included). An account has at most one plan: a second plan checkout is refused (HTTP 409); the user changes or cancels the plan with Manage subscription in Settings (https://chat2.epsimoagents.com/settings). `--quantity <N>` is deprecated: a pack's size buys that pack, another number in the custom range buys that many threads.
 
 ### Resource Listing
 
@@ -609,10 +611,25 @@ client.files.delete(
 balance = client.credits.get_balance()
 print(f"Threads used: {balance['thread_counter']}/{balance['thread_max']}")
 
-# Create a Stripe checkout session (price is set server-side). Only when the user
-# asks to buy; give them the URL and let them pay.
-checkout = client.credits.create_checkout_session(quantity=500)  # packs: 50, 100, 250, 500
+# Balances with the plan and pack threads (not for project-restricted epsimopk_ keys)
+status = client.credits.status()  # thread_counter, thread_max, plan_remaining, pack_balance, subscription, ...
+
+# What is on sale: {plans, packs, custom, tax_inclusive}; amounts are in cents
+catalog = client.credits.catalog()
+
+# Create a Stripe checkout session for ONE choice from the catalog. Only when the user
+# asks to buy; give them the URL and let them pay. Returns {id, url}.
+checkout = client.credits.checkout(pack=catalog["packs"][0]["id"])
+# checkout = client.credits.checkout(threads=300)   # custom amount, within catalog["custom"]
+# checkout = client.credits.checkout(plan="pro")    # HTTP 409 if the account already has a plan
 print(f"Checkout URL: {checkout['url']}")
+
+# Check a choice against the catalog first (raises epsimo.billing.ChoiceError):
+from epsimo.billing import choose, price_text
+print(price_text(choose(catalog, threads=300)))
+
+# Deprecated: create_checkout_session(quantity) maps a pack's size to that pack and
+# another quantity within the custom range to a custom amount (DeprecationWarning).
 ```
 
 ### Virtual Database

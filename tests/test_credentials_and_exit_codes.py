@@ -407,18 +407,23 @@ class ScriptTest(TempHome):
 
     def test_checkout_uses_the_api_host(self):
         os.environ["EPSIMO_API_KEY"] = API_KEY
+        catalog = {"packs": [{"id": "pk_a", "name": "A", "threads": 3, "amount": 1, "currency": "eur"}]}
+        get = mock.Mock(return_value=FakeResponse(catalog))
         post = mock.Mock(return_value=FakeResponse({"url": "https://checkout.stripe.com/c/test"}))
-        code, out, _, module = self.run_script("credits", ["buy", "--quantity", "50"], post=post)
+        code, out, _, module = self.run_script("credits", ["buy", "--pack", "pk_a"], get=get, post=post)
         self.assertIsNone(code)  # success: run_cli returned without sys.exit
-        self.assertEqual(post.call_args.args[0], f"{module.API_BASE_URL}/checkout/create-checkout-session")
+        self.assertEqual(post.call_args.args[0], f"{module.API_BASE_URL}/billing/checkout")
         self.assertTrue(post.call_args.args[0].startswith("https://backend2.epsimoagents.com/"))
         self.assertNotIn("api.epsimoagents.com", (SCRIPTS / "credits.py").read_text(encoding="utf-8"))
 
     def test_checkout_honours_epsimo_api_url(self):
         os.environ.update(EPSIMO_API_KEY=API_KEY, EPSIMO_API_URL="http://localhost:8000")
+        catalog = {"packs": [{"id": "pk_a", "name": "A", "threads": 3, "amount": 1, "currency": "eur"}]}
+        get = mock.Mock(return_value=FakeResponse(catalog))
         post = mock.Mock(return_value=FakeResponse({"url": "https://checkout.stripe.com/c/test"}))
-        self.run_script("credits", ["buy", "--quantity", "50"], post=post)
-        self.assertEqual(post.call_args.args[0], "http://localhost:8000/checkout/create-checkout-session")
+        self.run_script("credits", ["buy", "--pack", "pk_a"], get=get, post=post)
+        self.assertEqual(get.call_args.args[0], "http://localhost:8000/billing/catalog")
+        self.assertEqual(post.call_args.args[0], "http://localhost:8000/billing/checkout")
 
 
 class InterpreterHintTest(unittest.TestCase):

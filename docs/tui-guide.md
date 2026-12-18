@@ -107,7 +107,7 @@ The wizard creates a private assistant. To make one public, use the SDK (`public
 
 ### 9. Buy Threads
 
-Generate a Stripe checkout URL to purchase additional thread credits. Shows current balance and pricing tiers before purchase.
+Generate a Stripe checkout URL to purchase additional threads. Shows the current balance, then the thread packs, the custom range with its volume tiers and the monthly plans on sale, with the prices from the API (`GET /billing/catalog`). Pick one (for a custom amount, type the number of threads), check the price and confirm. If the account already has a plan, the API refuses a second one: change or cancel it with Manage subscription in Settings.
 
 ---
 

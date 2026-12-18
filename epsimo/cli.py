@@ -11,7 +11,10 @@ from .auth import login_interactive, get_token, get_cached_token, api_key_from_e
 from .cli_smart import (cmd_chat, cmd_exec, cmd_search, cmd_tools, cmd_tools_health, _pick,
                         _fail, _status_of, _ascii_json, _setup_stdio, NO_CREDENTIALS)
 from .tui import cmd_tui
+from .billing import ChoiceError, catalog_lines, choice_for_quantity, choose, format_threads, price_text
 
+# Settings page of Epsimo AI Agents: balance, plan, Manage subscription.
+SETTINGS_URL = "https://chat2.epsimoagents.com/settings"
 # UI components shipped in the package, copied by `epsimo create` into
 # <app>/components/epsimo/ (app/page.tsx imports "@/components/epsimo/...").
 COMPONENTS_TEMPLATE_DIR = os.path.join("templates", "components")
@@ -85,38 +88,119 @@ def cmd_balance(args):
     print("💳 Checking balance...")
     try:
         client = _client()
-        data = client.credits.get_balance()
-        
-        thread_count = data.get("thread_counter", 0)
-        thread_max = data.get("thread_max", 0)
-        remaining = thread_max - thread_count
-        
+        try:
+            data = client.credits.status()
+        except Exception as e:
+            if _status_of(e) != 403:
+                raise
+            # Project-restricted keys (epsimopk_) may not read /billing/status.
+            data = client.credits.get_balance()
+
+        thread_count = data.get("thread_counter") or 0
+        thread_max = data.get("thread_max") or 0
+
         print("\n=== Thread Balance ===")
-        print(f"Threads Used:      {thread_count}")
-        print(f"Total Allowance:   {thread_max}")
-        print(f"Threads Remaining: {remaining}")
+        print(f"Threads Used:      {format_threads(thread_count)}")
+        print(f"Total Allowance:   {format_threads(thread_max)}")
+        print(f"Threads Remaining: {format_threads(max(0, thread_max - thread_count))}")
+        sub = data.get("subscription")
+        if sub:
+            name = sub.get("plan_name") or sub.get("plan_id") or "unknown"
+            note = ", cancels at the end of the period" if sub.get("cancel_at_period_end") else ""
+            print(f"Plan:              {name} ({sub.get('status')}{note})")
+        if "plan_allowance" in data and (sub or data.get("plan_allowance")):
+            print(f"Plan Threads Left: {format_threads(data.get('plan_remaining') or 0)} of "
+                  f"{format_threads(data.get('plan_allowance') or 0)} this month")
+        if "pack_balance" in data:
+            print(f"Pack Threads Left: {format_threads(data.get('pack_balance') or 0)}")
         print("======================\n")
-            
+
     except Exception as e:
         return _fail(f"Failed to check balance: {e}")
 
+
+def _api_detail(exc):
+    """The API's error message (FastAPI's `detail`) from a requests.HTTPError, or None."""
+    try:
+        detail = exc.response.json().get("detail")
+    except Exception:
+        return None
+    return detail if isinstance(detail, str) else None
+
+
 def cmd_buy(args):
-    """Create a checkout session to buy credits."""
-    print(f"🛒 Preparing purchase of {args.quantity} credits...")
+    """List what is on sale, or start a Stripe checkout for one pack, custom amount or plan."""
+    pack, threads, plan = args.pack, args.threads, args.plan
+    token = get_token()
+    wants_checkout = any(v is not None for v in (pack, threads, plan, args.quantity))
+    if wants_checkout and not token:
+        return _fail(NO_CREDENTIALS)
 
     try:
-        client = _client()
-        data = client.credits.create_checkout_session(args.quantity)
-        
-        checkout_url = data.get("url")
-        if checkout_url:
-            print("\n✅ Checkout session created!")
-            print(f"Complete your purchase here:\n\n{checkout_url}\n")
-        else:
-            return _fail("No checkout URL returned from server.")
-            
+        # The catalog is public: listing it needs no credentials.
+        client = EpsimoClient(api_key=token)
+        catalog = client.credits.catalog()
     except Exception as e:
+        return _fail(f"Failed to load what is on sale (GET /billing/catalog): {e}")
+
+    if not wants_checkout:
+        lines = catalog_lines(catalog)
+        if not lines:
+            return _fail("Nothing is on sale right now. Try again later.")
+        print("\n".join(lines))
+        print("\nBuy with one of:")
+        if catalog.get("packs"):
+            print(f"  epsimo credits buy --pack {catalog['packs'][0]['id']}")
+        if catalog.get("custom"):
+            print(f"  epsimo credits buy --threads {catalog['custom']['min_threads']}")
+        if catalog.get("plans"):
+            print(f"  epsimo credits buy --plan {catalog['plans'][0]['id']}")
+        return 0
+
+    try:
+        if args.quantity is not None:
+            print("⚠️  --quantity is deprecated: use --pack <id> or --threads N.", file=sys.stderr)
+            mapped = choice_for_quantity(catalog, args.quantity)
+            pack, threads = mapped.get("pack"), mapped.get("threads")
+        choice = choose(catalog, pack=pack, threads=threads, plan=plan)
+    except ChoiceError as e:
+        _fail(str(e))
+        print("   Run 'epsimo credits buy' to see what is on sale.", file=sys.stderr)
+        return 2
+
+    print(f"🛒 Preparing checkout: {choice['label']}, {price_text(choice)}"
+          + (" (VAT included)" if catalog.get("tax_inclusive") else "") + "...")
+    try:
+        if choice["kind"] == "plan":
+            data = client.credits.checkout(plan=choice["item_id"])
+        elif "threads" in choice:
+            data = client.credits.checkout(threads=choice["threads"])
+        else:
+            data = client.credits.checkout(pack=choice["item_id"])
+    except Exception as e:
+        status = _status_of(e)
+        detail = _api_detail(e)
+        if status == 409:
+            return _fail("This account already has a plan (one plan per account). Change or cancel it "
+                         f"with Manage subscription in Settings: {SETTINGS_URL}")
+        if status == 400:
+            return _fail(f"The API refused this choice: {detail or e}. "
+                         "Run 'epsimo credits buy' to see what is on sale.")
+        if status == 403:
+            return _fail("This credential may not buy credits (a project-restricted key cannot). "
+                         "Use a full API key or 'epsimo auth'.")
+        if status == 503:
+            return _fail(f"Payments are not available right now: {detail or e}. Try again later.")
         return _fail(f"Failed to create checkout session: {e}")
+
+    checkout_url = (data or {}).get("url")
+    if not checkout_url:
+        return _fail("No checkout URL returned from server.")
+    print("\n✅ Checkout session created!")
+    print(f"Complete your purchase here:\n\n{checkout_url}\n")
+    print("Nothing is charged until you pay on that page. The threads appear in your balance "
+          "once Stripe confirms the payment.")
+    return 0
 
 def cmd_auth(args):
     """Handle authentication."""
@@ -706,19 +790,42 @@ and ...) unless --show-secrets is given.""")
         help="Check thread balance or purchase additional threads",
         formatter_class=F,
         epilog="""examples:
-  epsimo credits balance       Show threads used/remaining
-  epsimo credits buy --quantity 500""")
+  epsimo credits balance              Show threads used/remaining, plan and pack balances
+  epsimo credits buy                  List the packs, custom range and plans on sale
+  epsimo credits buy --pack pack_50   Checkout URL for a thread pack
+  epsimo credits buy --threads 300    Checkout URL for a custom number of threads
+  epsimo credits buy --plan pro       Checkout URL for a monthly plan""")
     credits_subparsers = credits_parser.add_subparsers(dest="credits_command", help="Credits action")
     credits_parser.set_defaults(func=_print_help_of(credits_parser))
 
     balance_parser = credits_subparsers.add_parser("balance",
-        help="Show current thread usage, total allowance, and remaining threads")
+        help="Show current thread usage, total allowance, remaining threads and plan")
     balance_parser.set_defaults(func=cmd_balance)
 
     buy_parser = credits_subparsers.add_parser("buy",
-        help="Generate a Stripe checkout URL to purchase additional threads")
-    buy_parser.add_argument("--quantity", type=int, required=True,
-        help="Number of threads to purchase (e.g. 500, 1000)")
+        help="List what is on sale, or generate a Stripe checkout URL for a pack, custom amount or plan",
+        formatter_class=F,
+        description="""Without an option, lists the thread packs, the custom range (with its volume
+tiers) and the monthly plans on sale, with the prices from GET /billing/catalog.
+With one option, checks it against that catalog and prints a Stripe checkout URL.
+Nothing is charged until you pay on the Stripe page.""",
+        epilog="""examples:
+  epsimo credits buy                  List what is on sale
+  epsimo credits buy --pack pack_50
+  epsimo credits buy --threads 300
+  epsimo credits buy --plan pro
+
+An account has at most one plan: to change or cancel it, use Manage subscription
+in Settings (https://chat2.epsimoagents.com/settings).""")
+    buy_choice = buy_parser.add_mutually_exclusive_group()
+    buy_choice.add_argument("--pack", metavar="PACK_ID",
+        help="Buy a thread pack by its id (see the list)")
+    buy_choice.add_argument("--threads", type=int, metavar="N",
+        help="Buy a custom number of threads, within the range in the list")
+    buy_choice.add_argument("--plan", metavar="PLAN_ID",
+        help="Subscribe to a monthly plan by its id (see the list)")
+    buy_choice.add_argument("--quantity", type=int, metavar="N",
+        help="Deprecated: a pack's size buys that pack, another number in range buys that many threads")
     buy_parser.set_defaults(func=cmd_buy)
 
     # epsimo assistants --project-id X
