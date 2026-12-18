@@ -4,7 +4,7 @@ All notable changes to the Epsimo AI Agents CLI are documented here.
 
 ---
 
-## [Unreleased]
+## [0.3.9] - 2026-12-18
 
 ### Fixed
 - `epsimo deploy` no longer wipes settings made in the app. backend2's `PUT /assistants/{id}` stores the config it receives as the whole new config, and deploy sent only the type, instructions, tools and model plus `metadata: {}`, so every deploy reset the access mode, the public link token and its credit limit, the retrieval description, an OpenAI account, tools added in the app, any other config key and the metadata; an entry without `instructions:` or `tools:` also cleared them. Deploy now reads the saved assistant (`GET /assistants/{id}`) and sends it back with only the fields the `epsimo.yaml` entry sets replaced: `name`, `model` → `type==agent/agent_type`, `instructions` → `type==agent/system_message`, `tools` → `type==agent/tools` (the whole list), plus `type: agent`. The public flag and `config.metadata` stay as saved; no empty `metadata` is sent. The keys are listed in `epsimo.resources.assistants.DEPLOY_MANAGED_KEYS` and in `docs/configuration.md` ("What deploy changes on an existing assistant").
