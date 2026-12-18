@@ -287,7 +287,7 @@ Authorization: Bearer <project_access_token>
     "config": {
       "configurable": {
         "type": "agent",
-        "type==agent/agent_type": "agent",
+        "type==agent/agent_type": "GPT-6.1 Terra",
         "type==agent/system_message": "You are a helpful agent.",
         "type==agent/tools": [...]
       }
@@ -309,7 +309,7 @@ Create a new assistant.
   "config": {
     "configurable": {
       "type": "agent",
-      "type==agent/agent_type": "agent",
+      "type==agent/agent_type": "GPT-6.1 Terra",
       "type==agent/system_message": "You help with research tasks.",
       "type==agent/tools": [
         {
@@ -328,6 +328,8 @@ Create a new assistant.
 }
 ```
 
+`type==agent/agent_type` is the model label the assistant runs and is billed under, spelled exactly as backend2 lists it (default `GPT-6.1 Terra`). `GET /runs/config_schema` (public) lists the current labels as the enum of that property. The API runs the default model for a label it does not know but bills it as a model with no price set, so the SDK, the CLI and `scripts/assistant.py` refuse any other name.
+
 `public` defaults to `false` in the SDK and the scripts. A public assistant can be used by anyone who has its link or id; set `true` only when the user asks for a public assistant.
 
 **Response (201):**
@@ -345,7 +347,7 @@ Get assistant details.
 
 ### PUT /assistants/{assistant_id}
 
-Update an assistant's configuration.
+Update an assistant's configuration. The API stores the `config` it is given as it is: send back every setting to keep, including `type==agent/agent_type` (left out, the assistant runs the default model).
 
 ### DELETE /assistants/{assistant_id}
 

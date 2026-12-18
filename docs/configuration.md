@@ -28,7 +28,7 @@ name: "My AI App"
 # Required: List of assistant configurations
 assistants:
   - name: "Assistant Name"          # Required: unique name within project
-    model: "GPT-6.1 Terra"          # Optional: model label (default: GPT-6.1 Terra), see Available Models
+    model: "GPT-6.1 Terra"          # Optional: model label, any case (see Available Models)
     instructions: |                 # Optional: system prompt
       You are a helpful assistant.
     tools:                          # Optional: list of tools
@@ -61,7 +61,7 @@ assistants:
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
 | `name` | string | Yes | — | Unique name within the project. Used to match during `epsimo deploy` |
-| `model` | string | No | `GPT-6.1 Terra` | Model label, as shown in the model picker of Epsimo AI Agents (see [Available Models](#available-models)) |
+| `model` | string | No | `GPT-6.1 Terra` for a new assistant; an existing one keeps its model | Model label, as shown in the model picker of Epsimo AI Agents, in any case (see [Available Models](#available-models)) |
 | `instructions` | string | No | `""` | System prompt / instructions for the assistant |
 | `tools` | list | No | `[]` | Tools available to the assistant |
 
@@ -189,9 +189,10 @@ epsimo deploy
 
 The deploy command:
 1. Reads `epsimo.yaml` from the current directory
-2. Fetches existing assistants from the platform
-3. **Creates** new assistants that don't exist yet (matched by `name`)
-4. **Updates** existing assistants that match by `name`
+2. Checks every `model:` (an unknown model stops the deploy before anything changes)
+3. Fetches existing assistants from the platform
+4. **Creates** new assistants that don't exist yet (matched by `name`), with the `model:` given or GPT-6.1 Terra
+5. **Updates** existing assistants that match by `name`. Their model changes only when `epsimo.yaml` sets `model:`; without it, the assistant keeps its current model, for example one chosen in Epsimo AI Agents.
 
 Assistants that exist on the platform but are not in `epsimo.yaml` are **not deleted** — deploy is additive.
 
@@ -201,9 +202,11 @@ Assistants that exist on the platform but are not in `epsimo.yaml` are **not del
 
 The `model` field takes a model label as shown in the model picker of Epsimo AI Agents (https://chat2.epsimoagents.com). The default is **GPT-6.1 Terra**; otherwise use the model you choose there. Each model has its own price per thread.
 
-Retired labels such as `gpt-4o` or `GPT 4o` still work: the platform runs their current replacement (GPT-6.1 Terra for GPT-4o).
+`epsimo deploy`, `client.assistants.create(model=...)`, the `epsimo tui` wizard and `scripts/assistant.py --model` send that label to the API (`type==agent/agent_type`), spelled as the platform spells it: the case you type does not matter (`claude sonnet 5.5` is sent as `Claude Sonnet 5.5`). Any other name, including retired labels such as `gpt-4o` or `GPT 4o`, is an error that lists the valid labels. Assistants that already have a retired label keep working: the platform runs its current replacement (GPT-6.1 Terra for GPT-4o).
 
-> **Note (0.3.7):** `epsimo deploy`, `client.assistants.create()` and the `epsimo tui` wizard do not send `model` to the API yet, so the assistants they create or update run the default model, GPT-6.1 Terra. To use another model, change it in the assistant's settings in Epsimo AI Agents; a later `epsimo deploy` of that assistant sets it back to the default.
+The list of labels comes from the platform (`GET /runs/config_schema`, the list the model picker shows; `client.models.list()` in the SDK). When the platform cannot be reached, the CLI uses the list it was released with (`epsimo/models.py`).
+
+An existing assistant keeps its model when `epsimo.yaml` has no `model:` for it. One exception: assistants created by the SDK, `epsimo deploy` or the TUI wizard up to 0.3.7 have the model `agent`, which runs GPT-6.1 Terra but was billed as a model with no price set; their next `epsimo deploy` sets them to GPT-6.1 Terra.
 
 ---
 

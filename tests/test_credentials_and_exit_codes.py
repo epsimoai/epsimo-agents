@@ -442,7 +442,7 @@ class InterpreterHintTest(unittest.TestCase):
 
     def test_scripts_import_auth_before_requests(self):
         for path in SCRIPTS.glob("*.py"):
-            if path.name in ("auth.py", "redact.py"):
+            if path.name in ("auth.py", "redact.py", "model_labels.py"):
                 continue
             src = path.read_text(encoding="utf-8")
             with self.subTest(path.name):

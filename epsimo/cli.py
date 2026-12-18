@@ -12,6 +12,7 @@ from .cli_smart import (cmd_chat, cmd_exec, cmd_search, cmd_tools, cmd_tools_hea
                         _fail, _status_of, _ascii_json, _setup_stdio, NO_CREDENTIALS)
 from .tui import cmd_tui
 from .billing import ChoiceError, catalog_lines, choice_for_quantity, choose, format_threads, price_text
+from .models import AGENT_TYPE_KEY, DEFAULT_MODEL, UnknownModelError, model_to_keep, stored_model
 
 # Settings page of Epsimo AI Agents: balance, plan, Manage subscription.
 SETTINGS_URL = "https://chat2.epsimoagents.com/settings"
@@ -389,7 +390,22 @@ def cmd_deploy(args):
     # 3. Process Assistants
     assistants_config = config.get("assistants", [])
     print(f"📦 Found {len(assistants_config)} assistants in config.")
-    
+
+    # Check every `model:` before changing anything. A model is sent only when epsimo.yaml sets
+    # one (or when an assistant is created, with the default); otherwise an update keeps the
+    # model saved on the assistant, which the user may have changed in the app.
+    models = {}
+    try:
+        for asst_cfg in assistants_config:
+            name = asst_cfg.get("name")
+            wanted = asst_cfg.get("model")
+            if name and wanted not in (None, ""):
+                models[name] = client.assistants.resolve_model(wanted)
+    except UnknownModelError as e:
+        return _fail(f"{asst_cfg.get('name')}: {e}")
+    except Exception as e:
+        return _fail(f"Deployment failed: {e}")
+
     try:
         # Fetch current assistants to match by name
         current_assistants = client.assistants.list(project_id)
@@ -399,7 +415,7 @@ def cmd_deploy(args):
             name = asst_cfg.get("name")
             if not name: continue
             
-            model = asst_cfg.get("model", "gpt-4o")
+            model = models.get(name)
             instructions = asst_cfg.get("instructions", "")
             tools = asst_cfg.get("tools", [])
             
@@ -414,13 +430,25 @@ def cmd_deploy(args):
                     tools=tools,
                     public=asst_map[name].get("public", False)
                 )
+                if model is None:
+                    # The API replaces the whole config: send the saved model back.
+                    existing = asst_map[name]
+                    if "config" not in existing:
+                        existing = client.assistants.get(project_id, asst_id) or {}
+                    stored = stored_model(existing)
+                    kept = model_to_keep(stored)
+                    if kept != stored:
+                        had = f"it had {stored!r}" if str(stored or "").strip() else "it had no model saved"
+                        print(f"   Model: {kept} ({had}, which runs {DEFAULT_MODEL} "
+                              f"but is billed as a model with no price)")
+                    payload["config"]["configurable"][AGENT_TYPE_KEY] = kept
                 client.assistants.update(project_id, asst_id, payload)
             else:
                 print(f"✨ Creating assistant: {name}...")
                 client.assistants.create(
                     project_id=project_id,
                     name=name,
-                    model=model,
+                    model=model or DEFAULT_MODEL,
                     instructions=instructions,
                     tools=tools
                 )

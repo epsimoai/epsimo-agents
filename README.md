@@ -322,6 +322,7 @@ client = EpsimoClient(api_key="your-jwt-token")
 | Files | `client.files` | Document uploads for retrieval |
 | Credits | `client.credits` | Billing & usage |
 | Database | `client.db` | Virtual DB access |
+| Models | `client.models` | Model labels an assistant can use (`list()`, `resolve(name)`) |
 
 ### Examples
 
@@ -336,7 +337,7 @@ project = client.projects.create(name="My Project", description="...")
 assistant = client.assistants.create(
     project_id="proj_abc",
     name="Support Agent",
-    model="GPT-6.1 Terra",  # not sent yet in 0.3.7: the assistant runs the default, GPT-6.1 Terra
+    model="GPT-6.1 Terra",  # a model label, any case (default GPT-6.1 Terra); an unknown name raises an error
     instructions="You are a helpful support agent.",
     tools=[{"type": "search_tavily"}]
 )

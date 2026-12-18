@@ -31,7 +31,7 @@ def test_sdk():
         project_id=p_id, 
         name="SDK Bot", 
         instructions="You are a bot created via the SDK.",
-        model="gpt-4o"
+        model="GPT-6.1 Terra"
     )
     a_id = asst["assistant_id"]
     print(f"✅ Assistant Created: {a_id}")

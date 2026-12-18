@@ -67,8 +67,7 @@ def run_streaming_test():
         "config": {
             "configurable": {
                 "type": "agent",
-                "type==agent/agent_type": "GPT-4O",
-                "type==agent/model": "gpt-4o",
+                "type==agent/agent_type": "GPT-6.1 Terra",  # a model label (epsimo/models.py)
                 "type==agent/system_message": "You are a helpful assistant. If asked to say something, say it exactly."
             }
         },

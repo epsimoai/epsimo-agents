@@ -113,9 +113,7 @@ class SkillTester:
         
         configurable = {
             "type": "agent",
-            "type==agent/agent_type": "GPT-4O", 
-            "type==agent/llm_type": "gpt-4o",
-            "type==agent/model": "gpt-4o",
+            "type==agent/agent_type": "GPT-6.1 Terra",  # a model label (epsimo/models.py)
             "type==agent/system_message": instructions,
             "type==agent/tools": [
                 {

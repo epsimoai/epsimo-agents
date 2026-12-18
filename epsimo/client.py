@@ -8,6 +8,7 @@ from .resources.threads import Threads
 from .resources.files import Files
 from .resources.credits import Credits
 from .resources.db import Database
+from .models import Models
 from .redact import is_secret_key, mask_secrets
 
 
@@ -38,6 +39,7 @@ class EpsimoClient:
         self.files = Files(self)
         self.credits = Credits(self)
         self.db = Database(self)
+        self.models = Models(self)
 
     def request(self, method, path, quiet=False, **kwargs):
         """Call the API and return the JSON body. Raises requests.HTTPError on 4xx/5xx.

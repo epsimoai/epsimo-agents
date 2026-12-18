@@ -29,7 +29,7 @@ Some commands change or delete data on the Epsimo AI Agents platform, run code t
 |--------|-----------------|
 | Delete a project (`client.projects.delete(project_id, confirm=True)`, `DELETE /projects/{id}?confirm=true`) | Deletes the project **and all its assistants, threads and files**. It cannot be undone. |
 | Delete an assistant, thread or file (`client.assistants.delete`, `client.threads.delete`, `client.files.delete`) | Deletes that item and, for a thread, its messages and Virtual Database state. It cannot be undone. |
-| `epsimo deploy` | Creates the assistants listed in `epsimo.yaml` in the project it names, and overwrites the instructions and tools of existing assistants with the same name. |
+| `epsimo deploy` | Creates the assistants listed in `epsimo.yaml` in the project it names, and overwrites the instructions and tools of existing assistants with the same name (and their model when `epsimo.yaml` sets `model:`). |
 | `epsimo init` | Creates a new project on the platform and writes `epsimo.yaml` (asks before overwriting one). |
 | `epsimo exec "<code>"` / `epsimo exec --file <path>` | Sends the code (or the whole file) to a backend assistant, which may run it on the platform. Never send secrets or files the user did not name. |
 | `epsimo credits buy --pack/--threads/--plan`, `python3 scripts/credits.py buy --pack/--threads/--plan`, `client.credits.checkout` | Creates a Stripe checkout session. Nothing is charged until the user pays at the URL. Give the URL to the user; never open or complete the checkout yourself. `epsimo credits buy` without an option only lists what is on sale. |
@@ -493,7 +493,7 @@ client.projects.delete(project_id="proj_abc123", confirm=True)
 
 New assistants are **private** in the SDK (`public=False`), the CLI (`epsimo deploy`, `chat`, `search`, the TUI wizard) and `scripts/assistant.py`. A public assistant can be used by anyone who has its link or id. Make one public only when the user asks for a public assistant, after telling them that and getting a yes: pass `public=True` to `client.assistants.create(...)`, or `--public` to `python3 scripts/assistant.py create`. Updates keep the assistant's current setting.
 
-**Model:** the default is GPT-6.1 Terra; each model has its own price per thread. In 0.3.7 the SDK, `epsimo deploy` and the TUI wizard do not send `model` to the API, so the assistants they create or update run GPT-6.1 Terra whatever `model` says. To use another model, the user changes it in the assistant's settings in Epsimo AI Agents (a later `epsimo deploy` of that assistant sets it back). Do not pass `--model` to `scripts/assistant.py create`: it sends the name in capitals, which the API does not recognise, so the assistant runs GPT-6.1 Terra but may be billed at the default price for a model with no price set (1 credit a thread).
+**Model:** the default is GPT-6.1 Terra; each model has its own price per thread. The SDK (`client.assistants.create(model=...)`), `epsimo deploy` (`model:` in `epsimo.yaml`), the TUI wizard and `scripts/assistant.py --model` send the model label the user picked, in any case (`claude sonnet 5.5` is sent as `Claude Sonnet 5.5`). The valid labels are the ones in the model picker of Epsimo AI Agents; `client.models.list()` returns them. Any other name (a retired label, a provider id, a typo) stops with an error that lists the valid labels, before anything is created or changed. When an assistant in `epsimo.yaml` has no `model:`, `epsimo deploy` creates it with GPT-6.1 Terra and leaves the model of an existing assistant as it is (for example one the user changed in the app); `scripts/assistant.py update` without `--model` also keeps it.
 
 ```python
 # List assistants in a project
@@ -503,7 +503,7 @@ assistants = client.assistants.list(project_id="proj_abc123")
 assistant = client.assistants.create(
     project_id="proj_abc123",
     name="Support Agent",
-    model="GPT-6.1 Terra",  # not sent yet in 0.3.7: the assistant runs the default, GPT-6.1 Terra
+    model="GPT-6.1 Terra",  # a model label, any case (default GPT-6.1 Terra); an unknown name raises an error
     instructions="You are a helpful customer support agent.",
     tools=[
         {"type": "search_tavily", "max_results": 5},
