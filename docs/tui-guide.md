@@ -99,7 +99,7 @@ Opens an interactive chat session with an assistant. Features:
 
 Guided wizard to create a new assistant:
 1. Enter a name
-2. Choose a model. In 0.3.7 the choice is not sent to the API yet and the list shows retired labels: the assistant runs the default model, GPT-6.1 Terra. To use another model, change it in the assistant's settings in Epsimo AI Agents.
+2. Choose a model. The list shows the model labels Epsimo AI Agents offers now, grouped by provider; press Enter for the default, GPT-6.1 Terra. The assistant runs the model you pick.
 3. Write system instructions
 4. Select tools to enable
 

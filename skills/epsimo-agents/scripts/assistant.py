@@ -6,9 +6,31 @@ import json
 from auth import get_token, get_project_token, API_BASE_URL, run_cli
 import requests  # imported after auth, which explains how to install it if missing
 from redact import print_json, safe_text
+from model_labels import AGENT_TYPE_KEY, DEFAULT_MODEL, LABELS, labels_from_config_schema, resolve
 
-def create_assistant(project_id, name, instructions, model, tools=None, public=False):
+
+def model_labels():
+    """The model labels backend2 offers (GET /runs/config_schema, public), else the bundled list."""
+    try:
+        response = requests.get(f"{API_BASE_URL}/runs/config_schema", timeout=15)
+        if response.ok:
+            labels = labels_from_config_schema(response.json())
+            if labels:
+                return labels
+    except Exception:
+        pass
+    return list(LABELS)
+
+
+def model_label(model):
+    """The canonical label for --model (any case). Raises ValueError listing the valid labels
+    otherwise (run_cli prints it and exits 1)."""
+    return resolve(model, model_labels())
+
+
+def create_assistant(project_id, name, instructions, model=DEFAULT_MODEL, tools=None, public=False):
     """Create an assistant. It is private unless public=True (the --public flag)."""
+    agent_type = model_label(model or DEFAULT_MODEL)
     token = get_token()
     
     # Get project specific token
@@ -58,9 +80,7 @@ def create_assistant(project_id, name, instructions, model, tools=None, public=F
     # New config structure based on AssistantModal.tsx
     configurable = {
         "type": "agent",
-        "type==agent/agent_type": model.upper(), 
-        "type==agent/llm_type": model,
-        "type==agent/model": model,
+        AGENT_TYPE_KEY: agent_type,
         "type==agent/system_message": instructions,
         "type==agent/tools": final_tools
     }
@@ -95,6 +115,7 @@ def list_assistants(project_id):
     print_json(response.json())
 
 def update_assistant(project_id, assistant_id, name=None, instructions=None, model=None, tools=None):
+    agent_type = model_label(model) if model else None
     token = get_token()
     
     # Get project specific token
@@ -115,7 +136,8 @@ def update_assistant(project_id, assistant_id, name=None, instructions=None, mod
     if instructions:
         config["system_prompt"] = instructions
     if model:
-        config["model"] = model
+        # The model lives in configurable; without --model the saved one is sent back unchanged.
+        config.setdefault("configurable", {})[AGENT_TYPE_KEY] = agent_type
     if tools is not None:
         config["tools"] = tools
 
@@ -142,7 +164,8 @@ def main():
     create_parser.add_argument("--project-id", required=True, help="Project ID")
     create_parser.add_argument("--name", required=True, help="Assistant name")
     create_parser.add_argument("--instructions", required=True, help="System instructions")
-    create_parser.add_argument("--model", default="gpt-4o", help="Model name (default: gpt-4o)")
+    create_parser.add_argument("--model", default=DEFAULT_MODEL,
+                               help=f"Model label, any case (default: {DEFAULT_MODEL})")
     create_parser.add_argument("--tools", nargs="*", help="List of tools to enable (e.g. Retrieval DuckDuckGo)")
     create_parser.add_argument("--public", action="store_true", help="Make the assistant public: anyone with its link or id can use it. Default: private. Use only when the user asks for a public assistant.")
 
@@ -152,7 +175,7 @@ def main():
     update_parser.add_argument("--assistant-id", required=True, help="Assistant ID")
     update_parser.add_argument("--name", help="New assistant name")
     update_parser.add_argument("--instructions", help="New system instructions")
-    update_parser.add_argument("--model", help="New model name")
+    update_parser.add_argument("--model", help="New model label, any case (default: keep the current model)")
     update_parser.add_argument("--tools", nargs="*", help="New list of tools")
 
     args = parser.parse_args()

@@ -57,11 +57,10 @@ def run_verification():
         asst_payload = {
             "name": "Test Agent", 
             "config": {
-                "instructions": "You are a test agent.",
-                "model": "gpt-4o",
                 "configurable": {
                     "type": "agent",
-                    "agent_type": "agent"
+                    "type==agent/agent_type": "GPT-6.1 Terra",  # a model label (epsimo/models.py)
+                    "type==agent/system_message": "You are a test agent."
                 }
             },
             "public": False

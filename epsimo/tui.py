@@ -4,6 +4,7 @@ import sys
 import os
 
 from .billing import ChoiceError, catalog_lines, choose, format_threads, price_text
+from .models import DEFAULT_MODEL, LABELS, provider_groups
 
 # ANSI colors
 CYAN = "\033[36m"
@@ -443,6 +444,13 @@ class TUI:
         "minimal":   ["search_tavily", "retrieval"],
     }
 
+    def model_choices(self):
+        """The model labels the wizard offers: client.models.list() (backend2's current labels,
+        else the bundled list)."""
+        models = getattr(self.client, "models", None)
+        labels = _safe(lambda: models.list(), []) if models is not None else []
+        return list(labels) if isinstance(labels, (list, tuple)) and labels else list(LABELS)
+
     def create_assistant(self):
         self._header("Create Assistant")
         if not self._ensure_project():
@@ -489,77 +497,26 @@ class TUI:
 
         # ── Step 3: Model ───────────────────────────────────────────
         print(f"\n  {BOLD}Step 3/4 — Model{RESET}")
-        model_groups = [
-            ("Epsimo AI", [
-                ("Epsimo LLM AI",           "Epsimo AI default model"),
-                ("Epsimo LLM AI (JSON)",    "Structured JSON output"),
-                ("Epsimo LLM AI (Small)",   "Fast & lightweight"),
-                ("Epsimo LLM AI (Big)",     "Most capable Epsimo AI model"),
-            ]),
-            ("OpenAI", [
-                ("GPT-5.5",                 "Most capable — agentic coding & professional work"),
-                ("GPT-5.4",                 "Frontier model for coding & reasoning"),
-                ("GPT-5.4 Mini",            "Fast mini for coding, subagents & computer use"),
-                ("GPT-5.4 Nano",            "Cheapest — classification, extraction & subagents"),
-                ("GPT-5.1 Reasoning",       "GPT-5.1 with deep reasoning"),
-                ("GPT-5.1",                 "GPT-5.1 flagship"),
-                ("GPT-5 Mini",              "GPT-5 balanced speed & quality"),
-                ("GPT-5 Nano",              "GPT-5 nano — fast & cheap"),
-                ("GPT 4o",                  "GPT-4o (default)"),
-                ("GPT 4o mini",             "GPT-4o mini — fast & affordable"),
-                ("GPT-4.1",                 "GPT-4 Turbo"),
-                ("OpenAI GPT-4o Vision",    "GPT-4o with image understanding"),
-            ]),
-            ("Anthropic", [
-                ("Claude 3.7 (Sonnet)",     "Best balance of speed & quality"),
-                ("Claude 3.5 (Haiku)",      "Fast & affordable"),
-                ("Claude 3 (Opus)",         "Most capable Claude"),
-            ]),
-            ("Groq", [
-                ("Groq Llama 4 Maverick 17B",       "Llama 4 Maverick"),
-                ("Groq Llama 4 Scout 17B",          "Llama 4 Scout"),
-                ("Groq Qwen3 32B",                  "Qwen3 32B"),
-                ("Groq Llama 3.3 70B Versatile",    "Llama 3.3 70B"),
-                ("Groq Llama 3.1 8B Instant",       "Ultra-fast 8B"),
-                ("Groq Gemma2 9B",                  "Google Gemma2 9B"),
-            ]),
-            ("DeepSeek", [
-                ("DeepSeek",                "DeepSeek V3"),
-                ("DeepSeek Reasoner",       "DeepSeek R1 reasoning"),
-            ]),
-            ("xAI", [
-                ("GROK 2",                  "Grok 2"),
-                ("GROK 4",                  "Grok 4"),
-            ]),
-            ("Fireworks", [
-                ("Fireworks Llama 4 Maverick Instruct", "Llama 4 Maverick"),
-                ("Fireworks Qwen3 235B-A22B",           "Qwen3 235B MoE"),
-                ("Fireworks Mistral Small 24B Instruct", "Mistral Small"),
-                ("Fireworks FLUX.1 Kontext Pro",         "Image generation"),
-            ]),
-            ("Other", [
-                ("Mixtral",                 "Mixtral MoE"),
-            ]),
-        ]
-        # Flatten for selection
-        all_models = []
+        # The labels backend2 offers (GET /runs/config_schema, else the bundled list), by provider.
+        groups = provider_groups(self.model_choices())
+        all_models = [m for _, group in groups for m in group]
         idx = 1
-        for group_name, group_models in model_groups:
+        for group_name, group_models in groups:
             print(f"\n  {CYAN}{group_name}{RESET}")
-            for mname, mdesc in group_models:
-                default = " ◀ default" if mname == "GPT 4o" else ""
-                print(f"  {YELLOW}{idx:2}{RESET}) {mname:<40} {DIM}{mdesc}{default}{RESET}")
-                all_models.append(mname)
+            for mname in group_models:
+                default = f" {DIM}◀ default{RESET}" if mname == DEFAULT_MODEL else ""
+                print(f"  {YELLOW}{idx:2}{RESET}) {mname}{default}")
                 idx += 1
+        default_idx = all_models.index(DEFAULT_MODEL) + 1 if DEFAULT_MODEL in all_models else 1
         try:
-            default_idx = all_models.index("GPT 4o") + 1 if "GPT 4o" in all_models else 1
-            mc = input(f"\n  {GREEN}>{RESET} Model [1-{len(all_models)}, default={default_idx} GPT 4o]: ").strip()
+            mc = input(f"\n  {GREEN}>{RESET} Model [1-{len(all_models)}, default={default_idx} "
+                       f"{all_models[default_idx - 1]}]: ").strip()
         except (EOFError, KeyboardInterrupt):
             return
         if mc.isdigit() and 1 <= int(mc) <= len(all_models):
             model = all_models[int(mc) - 1]
         else:
-            model = "GPT 4o"
+            model = all_models[default_idx - 1]
         print(f"  {DIM}Selected: {model}{RESET}")
 
         # ── Step 4: Tools ───────────────────────────────────────────

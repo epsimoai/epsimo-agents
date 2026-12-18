@@ -1,3 +1,6 @@
+from ..models import AGENT_TYPE_KEY, DEFAULT_MODEL, resolve
+
+
 class Assistants:
     def __init__(self, client):
         self.client = client
@@ -7,10 +10,19 @@ class Assistants:
         headers = self.client.get_project_headers(project_id)
         return self.client.request("GET", "/assistants/", headers=headers)
 
-    def _prepare_payload(self, name, model="gpt-4o", instructions="", tools=None, public=False):
-        """Prepare assistant payload with platform-specific normalization."""
+    def resolve_model(self, model):
+        """The canonical model label for ``model`` (any case). Raises epsimo.models.UnknownModelError,
+        which lists the valid labels, for any other name."""
+        return resolve(model, self.client.models.list())
+
+    def _prepare_payload(self, name, model=None, instructions="", tools=None, public=False):
+        """Prepare assistant payload with platform-specific normalization.
+
+        ``model`` goes to ``type==agent/agent_type`` as its canonical label. With model=None the
+        field is left out (the caller decides what to keep, see `epsimo deploy`)."""
         import os
         
+        agent_type = None if model is None else self.resolve_model(model)
         final_tools = []
         if tools:
             for t in tools:
@@ -67,10 +79,11 @@ class Assistants:
                         final_tools.append(normalized_tool)
         configurable = {
             "type": "agent",
-            "type==agent/agent_type": "agent",
             "type==agent/system_message": instructions,
             "type==agent/tools": final_tools
         }
+        if agent_type is not None:
+            configurable[AGENT_TYPE_KEY] = agent_type
         
         return {
             "name": name,
@@ -82,10 +95,10 @@ class Assistants:
             "public": public
         }
 
-    def create(self, project_id, name, model="gpt-4o", instructions="", tools=None, public=False):
-        """Create a new assistant."""
+    def create(self, project_id, name, model=DEFAULT_MODEL, instructions="", tools=None, public=False):
+        """Create a new assistant running ``model`` (a model label, default GPT-6.1 Terra)."""
+        payload = self._prepare_payload(name, model or DEFAULT_MODEL, instructions, tools, public)
         headers = self.client.get_project_headers(project_id)
-        payload = self._prepare_payload(name, model, instructions, tools, public)
         return self.client.request("POST", "/assistants/", json=payload, headers=headers)
 
     def get(self, project_id, assistant_id):

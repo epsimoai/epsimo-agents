@@ -70,8 +70,10 @@ class PrivateByDefaultTest(unittest.TestCase):
     def create_with(self, extra_args):
         assistant = load_script("assistant")
         post = mock.Mock(return_value=FakeResponse({"assistant_id": "a1", "public": "--public" in extra_args}))
+        schema = mock.Mock(return_value=FakeResponse({}))  # GET /runs/config_schema: no labels, bundled list
         with mock.patch.object(assistant, "get_token", return_value="user-token"), \
                 mock.patch.object(assistant, "get_project_token", return_value=PROJECT_TOKEN), \
+                mock.patch.object(assistant.requests, "get", schema, create=True), \
                 mock.patch.object(assistant.requests, "post", post, create=True):
             run_main(assistant, ["assistant.py", "create", "--project-id", "p1", "--name", "Bot",
                                  "--instructions", "Be brief."] + extra_args)
@@ -89,6 +91,7 @@ class PrivateByDefaultTest(unittest.TestCase):
         assistants_mod = importlib.import_module("epsimo.resources.assistants")
         client = mock.Mock()
         client.get_project_headers.return_value = {}
+        client.models.list.return_value = ["GPT-6.1 Terra"]
         assistants_mod.Assistants(client).create("p1", "Bot", instructions="Hi")
         self.assertIs(client.request.call_args.kwargs["json"]["public"], False)
         assistants_mod.Assistants(client).create("p1", "Bot", public=True)
