@@ -143,27 +143,27 @@ npx skills add epsimoai/epsimo-agents
 Needs Node.js 14+ and Python 3.8+.
 
 ```bash
-npm install -g epsimo-cli@0.3.6
+npm install -g epsimo-cli@0.3.7
 ```
 
-npm does not install the Python packages: if `requests` or `pyyaml` is missing, run `python3 -m pip install "requests>=2.28.0" "pyyaml>=6.0"` (Windows: `py -3 -m pip install ...`). epsimo-cli 0.3.6 starts Python as `python3`, which on Windows is usually the Microsoft Store stub ("Python was not found"); on Windows use the installer script below until a later npm release, which tries `py -3`, `python` and `python3`.
+npm does not install the Python packages: if `requests` or `pyyaml` is missing, run `python3 -m pip install "requests>=2.28.0" "pyyaml>=6.0"` (Windows: `py -3 -m pip install ...`). Since 0.3.7 the npm wrapper tries `py -3`, `python` and `python3` on Windows (`python3` alone is often the Microsoft Store stub); set `EPSIMO_PYTHON` to choose another Python.
 
 ### Installer scripts (macOS / Linux / Windows)
 
 The installers need git and Python 3.8+. Do not pipe `install.sh` or `install.ps1` from the network into a shell. Download the file from the release tag, read it, then run it:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.6/install.sh
+curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.7/install.sh
 less install.sh
-EPSIMO_VERSION=v0.3.6 bash install.sh
+EPSIMO_VERSION=v0.3.7 bash install.sh
 ```
 
 Windows (PowerShell):
 
 ```powershell
-Invoke-WebRequest -UseBasicParsing -OutFile install.ps1 https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.6/install.ps1
+Invoke-WebRequest -UseBasicParsing -OutFile install.ps1 https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.7/install.ps1
 notepad install.ps1
-$env:EPSIMO_VERSION = "v0.3.6"; powershell -ExecutionPolicy Bypass -File .\install.ps1
+$env:EPSIMO_VERSION = "v0.3.7"; powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 The installer clones the release tag in `EPSIMO_VERSION` (default: the release it ships with), never a branch, into `~/.epsimo/repo`, and installs it in the virtual environment `~/.epsimo/venv`.
@@ -175,7 +175,7 @@ The Python package is not on PyPI. Install it from a release tag, not `main`:
 ```bash
 git clone https://github.com/epsimoai/epsimo-agents.git
 cd epsimo-agents
-git checkout v0.3.6
+git checkout v0.3.7
 pip install .
 ```
 

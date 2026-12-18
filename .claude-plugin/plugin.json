@@ -1,7 +1,7 @@
 {
   "name": "epsimo-agents",
   "description": "Comprehensive Epsimo AI Agents platform SDK and CLI for managing agents, projects, threads, Virtual Database, and frontend design. Build AI apps with persistent state, streaming conversations, and React UI kit.",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "author": {
     "name": "Epsimo AI",
     "url": "https://epsimoai.com"
