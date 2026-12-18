@@ -1,0 +1,121 @@
+"use client";
+
+// Who is signed in, for this browser tab only. The token stays in React state and in the
+// api-client module (memory). Nothing is written to localStorage or cookies, so reloading the
+// page or signing out clears it.
+
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { ApiError, UNAUTHORIZED_EVENT, api, setAuthToken } from '@/lib/api-client';
+
+export type AuthMethod = 'password' | 'api_key';
+
+export interface User {
+    email?: string;
+    user_id?: string;
+    name?: string;
+    /** From POST /auth/login: the main agent and thread of the account's "main" project. */
+    main_agent_id?: string;
+    main_thread_id?: string;
+    thread_count?: number;
+    max_thread_count?: number;
+    [key: string]: unknown;
+}
+
+interface AuthContextValue {
+    user: User | null;
+    method: AuthMethod | null;
+    isAuthenticated: boolean;
+    /** Kept for components that wait for a session check; the session is in memory, so it is always false. */
+    isLoading: boolean;
+    /** Sign in with the JWT returned by POST /auth/login. */
+    login: (token: string, mainAgentId?: string, mainThreadId?: string) => Promise<void>;
+    /** Sign in with an Epsimo AI Agents API key (epsimo_... or epsimopk_...). Throws if the API rejects it. */
+    loginWithApiKey: (apiKey: string) => Promise<void>;
+    logout: () => void;
+    refreshUser: () => Promise<void>;
+}
+
+const API_KEY_PREFIXES = ['epsimo_', 'epsimopk_'];
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+async function fetchUserInfo(): Promise<User> {
+    return api.get<User>('/auth/user-info');
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+    const [user, setUser] = useState<User | null>(null);
+    const [method, setMethod] = useState<AuthMethod | null>(null);
+
+    const logout = useCallback(() => {
+        setAuthToken(null);
+        setUser(null);
+        setMethod(null);
+    }, []);
+
+    useEffect(() => {
+        window.addEventListener(UNAUTHORIZED_EVENT, logout);
+        return () => {
+            window.removeEventListener(UNAUTHORIZED_EVENT, logout);
+            // Leaving the app (or a hot reload) drops the in-memory token too.
+            setAuthToken(null);
+        };
+    }, [logout]);
+
+    const refreshUser = useCallback(async () => {
+        try {
+            const info = await fetchUserInfo();
+            setUser((prev) => (prev ? { ...prev, ...info } : prev));
+        } catch (err) {
+            console.warn('Could not load the account details:', err);
+        }
+    }, []);
+
+    const login = useCallback(async (token: string, mainAgentId?: string, mainThreadId?: string) => {
+        setAuthToken(token);
+        setMethod('password');
+        setUser({ main_agent_id: mainAgentId, main_thread_id: mainThreadId });
+        await refreshUser();
+    }, [refreshUser]);
+
+    const loginWithApiKey = useCallback(async (apiKey: string) => {
+        const key = apiKey.trim();
+        if (!API_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+            throw new Error('An Epsimo AI Agents API key starts with epsimo_ (or epsimopk_ for a project key).');
+        }
+        setAuthToken(key);
+        try {
+            const info = await fetchUserInfo();
+            setUser({ ...info });
+        } catch (err) {
+            // Project keys (epsimopk_) may not read /auth/user-info; only a 401 means the key is wrong.
+            if (err instanceof ApiError && err.status === 401) {
+                setAuthToken(null);
+                throw new Error('The API rejected this API key. Check it in API and access in Epsimo AI Agents.');
+            }
+            setUser({});
+        }
+        setMethod('api_key');
+    }, []);
+
+    const value = useMemo<AuthContextValue>(() => ({
+        user,
+        method,
+        isAuthenticated: user !== null,
+        isLoading: false,
+        login,
+        loginWithApiKey,
+        logout,
+        refreshUser,
+    }), [user, method, login, loginWithApiKey, logout, refreshUser]);
+
+    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+    const context = useContext(AuthContext);
+    if (context === undefined) {
+        throw new Error('useAuth must be used inside <AuthProvider> (see app/layout.tsx).');
+    }
+    return context;
+}

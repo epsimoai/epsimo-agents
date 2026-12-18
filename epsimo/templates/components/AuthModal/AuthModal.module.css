@@ -28,6 +28,33 @@
     gap: 1rem;
 }
 
+.methods {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 1rem;
+    background: var(--background-base);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+.methodBtn {
+    flex: 1;
+    padding: 6px 8px;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.methodActive {
+    background: var(--background-surface-hover);
+    color: var(--text-primary);
+}
+
 .errorAlert {
     display: flex;
     align-items: center;
