@@ -8,6 +8,11 @@ import requests  # imported after auth, which explains how to install it if miss
 from redact import print_json, safe_text
 from model_labels import AGENT_TYPE_KEY, DEFAULT_MODEL, LABELS, labels_from_config_schema, resolve
 
+# The keys of config.configurable backend2's agent reads (app/agent.py configurable fields,
+# prefixed with the bot type "agent"), next to AGENT_TYPE_KEY for the model.
+SYSTEM_MESSAGE_KEY = "type==agent/system_message"
+TOOLS_KEY = "type==agent/tools"
+
 
 def model_labels():
     """The model labels backend2 offers (GET /runs/config_schema, public), else the bundled list."""
@@ -28,16 +33,8 @@ def model_label(model):
     return resolve(model, model_labels())
 
 
-def create_assistant(project_id, name, instructions, model=DEFAULT_MODEL, tools=None, public=False):
-    """Create an assistant. It is private unless public=True (the --public flag)."""
-    agent_type = model_label(model or DEFAULT_MODEL)
-    token = get_token()
-    
-    # Get project specific token
-    project_token = get_project_token(project_id)
-    
-    headers = {"Authorization": f"Bearer {project_token}"}
-    
+def build_tools(tools):
+    """The ``type==agent/tools`` list for tool names such as Retrieval, DuckDuckGo or Tavily."""
     # Construct tools list similar to frontend
     final_tools = []
     if tools:
@@ -76,13 +73,25 @@ def create_assistant(project_id, name, instructions, model=DEFAULT_MODEL, tools=
                     "description": "",
                     "config": {}
                 })
+    return final_tools
+
+
+def create_assistant(project_id, name, instructions, model=DEFAULT_MODEL, tools=None, public=False):
+    """Create an assistant. It is private unless public=True (the --public flag)."""
+    agent_type = model_label(model or DEFAULT_MODEL)
+    token = get_token()
+    
+    # Get project specific token
+    project_token = get_project_token(project_id)
+    
+    headers = {"Authorization": f"Bearer {project_token}"}
 
     # New config structure based on AssistantModal.tsx
     configurable = {
         "type": "agent",
         AGENT_TYPE_KEY: agent_type,
-        "type==agent/system_message": instructions,
-        "type==agent/tools": final_tools
+        SYSTEM_MESSAGE_KEY: instructions,
+        TOOLS_KEY: build_tools(tools)
     }
     
     payload = {
@@ -127,19 +136,26 @@ def update_assistant(project_id, assistant_id, name=None, instructions=None, mod
     
     headers = {"Authorization": f"Bearer {project_token}"}
     
-    # Fetch existing assistant data first to merge
+    # backend2's PUT stores the config it receives as the whole new config: start from the saved
+    # one and change only what was asked, so every other setting (access mode, public token and
+    # limits, tools when --tools is not given, config.metadata...) stays.
     existing_resp = requests.get(f"{API_BASE_URL}/assistants/{assistant_id}", headers=headers)
     existing_resp.raise_for_status()
-    existing_data = existing_resp.json()
-    
-    config = existing_data.get("config", {})
-    if instructions:
-        config["system_prompt"] = instructions
+    existing_data = existing_resp.json() or {}
+
+    config = existing_data.get("config") if isinstance(existing_data.get("config"), dict) else {}
+    configurable = config.get("configurable") if isinstance(config.get("configurable"), dict) else {}
+    config["configurable"] = configurable
+    if instructions is not None or tools is not None:
+        # The instructions and tools keys below are those of the "agent" bot type.
+        configurable.setdefault("type", "agent")
+    if instructions is not None:
+        configurable[SYSTEM_MESSAGE_KEY] = instructions
     if model:
-        # The model lives in configurable; without --model the saved one is sent back unchanged.
-        config.setdefault("configurable", {})[AGENT_TYPE_KEY] = agent_type
+        # Without --model the saved model is sent back unchanged.
+        configurable[AGENT_TYPE_KEY] = agent_type
     if tools is not None:
-        config["tools"] = tools
+        configurable[TOOLS_KEY] = build_tools(tools)
 
     payload = {
         "name": name if name else existing_data.get("name"),
@@ -174,9 +190,10 @@ def main():
     update_parser.add_argument("--project-id", required=True, help="Project ID")
     update_parser.add_argument("--assistant-id", required=True, help="Assistant ID")
     update_parser.add_argument("--name", help="New assistant name")
-    update_parser.add_argument("--instructions", help="New system instructions")
+    update_parser.add_argument("--instructions", help="New system instructions (default: keep the current ones)")
     update_parser.add_argument("--model", help="New model label, any case (default: keep the current model)")
-    update_parser.add_argument("--tools", nargs="*", help="New list of tools")
+    update_parser.add_argument("--tools", nargs="*",
+                               help="New list of tools, replacing the current list (default: keep the current tools)")
 
     args = parser.parse_args()
 

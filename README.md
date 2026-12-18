@@ -218,7 +218,7 @@ See [docs/getting-started.md](docs/getting-started.md) for a detailed walkthroug
 | `epsimo create <name>` | Scaffold a new Next.js app with Epsimo AI UI Kit |
 | `epsimo init` | Link current directory to a new Epsimo AI Agents project |
 | `epsimo init --name "Bot"` | Use a custom project name |
-| `epsimo deploy` | Sync `epsimo.yaml` assistants to the platform |
+| `epsimo deploy` | Sync `epsimo.yaml` assistants to the platform (creates missing ones; on existing ones changes only the fields `epsimo.yaml` sets) |
 
 ### Chat & Interaction
 
@@ -341,6 +341,12 @@ assistant = client.assistants.create(
     instructions="You are a helpful support agent.",
     tools=[{"type": "search_tavily"}]
 )
+
+# Change only the instructions: update() reads the saved assistant and keeps everything else
+# (model, tools, access mode, public link, metadata). merge=False replaces the whole config.
+client.assistants.update("proj_abc", assistant["assistant_id"], {
+    "config": {"configurable": {"type==agent/system_message": "Answer in French."}}
+})
 
 # Stream a conversation
 for chunk in client.threads.run_stream(
@@ -473,6 +479,8 @@ assistants:
 ```
 
 See [docs/configuration.md](docs/configuration.md) for the full `epsimo.yaml` reference.
+
+On an existing assistant, `epsimo deploy` changes only the fields its entry sets: `name`, `model` (`type==agent/agent_type`), `instructions` (`type==agent/system_message`) and `tools` (`type==agent/tools`, the whole list). Settings made in the app that `epsimo.yaml` does not manage stay as saved: access mode, public link and its credit limit, tools when `tools:` is left out, the public flag and the metadata. See [What deploy changes](docs/configuration.md#what-deploy-changes-on-an-existing-assistant).
 
 ---
 

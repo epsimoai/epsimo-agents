@@ -62,8 +62,8 @@ assistants:
 |-------|------|----------|---------|-------------|
 | `name` | string | Yes | — | Unique name within the project. Used to match during `epsimo deploy` |
 | `model` | string | No | `GPT-6.1 Terra` for a new assistant; an existing one keeps its model | Model label, as shown in the model picker of Epsimo AI Agents, in any case (see [Available Models](#available-models)) |
-| `instructions` | string | No | `""` | System prompt / instructions for the assistant |
-| `tools` | list | No | `[]` | Tools available to the assistant |
+| `instructions` | string | No | `""` for a new assistant; an existing one keeps its instructions | System prompt / instructions for the assistant |
+| `tools` | list | No | `[]` for a new assistant; an existing one keeps its tools | Tools available to the assistant. When set, the list replaces the assistant's tools |
 
 ### Tool Types
 
@@ -195,6 +195,21 @@ The deploy command:
 5. **Updates** existing assistants that match by `name`. Their model changes only when `epsimo.yaml` sets `model:`; without it, the assistant keeps its current model, for example one chosen in Epsimo AI Agents.
 
 Assistants that exist on the platform but are not in `epsimo.yaml` are **not deleted** — deploy is additive.
+
+### What deploy changes on an existing assistant
+
+The platform stores the whole configuration it receives on an update, so deploy first reads the assistant as it is saved and sends that configuration back with only the fields below replaced. A field changes only when the assistant's entry in `epsimo.yaml` sets it; a field that is missing, or left empty (`instructions:` with no value), keeps the saved value. An empty string or list that you type (`instructions: ""`, `tools: []`) is a value and is sent.
+
+| `epsimo.yaml` field | What deploy writes |
+|---------------------|--------------------|
+| `name` | `name` (also how deploy finds the assistant) |
+| `model` | `type==agent/agent_type` in `config.configurable` |
+| `instructions` | `type==agent/system_message` in `config.configurable` |
+| `tools` | `type==agent/tools` in `config.configurable`: the whole list, so tools added in the app are replaced (leave `tools:` out to keep them) |
+
+Deploy also sets `config.configurable.type` to `agent`. Everything else stays as saved, for example the access mode (`type==agent/access_mode`), the public link token and its credit limit (`type==agent/public_token`, `type==agent/public_max_credits`), the retrieval description, an OpenAI account set for a public assistant, the public flag, any other key in `config`, and the metadata (`config.metadata`). Deploy no longer sends an empty `metadata`.
+
+`client.assistants.update(project_id, assistant_id, payload)` in the SDK does the same: it reads the saved assistant and replaces only the keys `payload` has (`merge=False` sends `payload` as it is and replaces the whole configuration). `scripts/assistant.py update` changes only the flags given (`--name`, `--model`, `--instructions`, `--tools`).
 
 ---
 

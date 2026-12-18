@@ -4,6 +4,14 @@ All notable changes to the Epsimo AI Agents CLI are documented here.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- `epsimo deploy` no longer wipes settings made in the app. backend2's `PUT /assistants/{id}` stores the config it receives as the whole new config, and deploy sent only the type, instructions, tools and model plus `metadata: {}`, so every deploy reset the access mode, the public link token and its credit limit, the retrieval description, an OpenAI account, tools added in the app, any other config key and the metadata; an entry without `instructions:` or `tools:` also cleared them. Deploy now reads the saved assistant (`GET /assistants/{id}`) and sends it back with only the fields the `epsimo.yaml` entry sets replaced: `name`, `model` → `type==agent/agent_type`, `instructions` → `type==agent/system_message`, `tools` → `type==agent/tools` (the whole list), plus `type: agent`. The public flag and `config.metadata` stay as saved; no empty `metadata` is sent. The keys are listed in `epsimo.resources.assistants.DEPLOY_MANAGED_KEYS` and in `docs/configuration.md` ("What deploy changes on an existing assistant").
+- SDK: `client.assistants.update(project_id, assistant_id, payload)` now merges `payload` into the saved assistant (new `epsimo.resources.assistants.merge_payload`): the keys of `payload` win, every other saved key, `public` and the metadata stay. `merge=False` keeps the old behaviour (send `payload` as it is); `saved=` skips the extra read when the caller already has the assistant. `_prepare_payload` leaves out instructions, tools and public when they are None and no longer adds `metadata: {}`; `create()` still sends `""`, `[]` and `public: false` by default.
+- `scripts/assistant.py update --instructions` and `--tools` wrote `config.system_prompt` and `config.tools`, which backend2 does not read, so they changed nothing. They now write `type==agent/system_message` and `type==agent/tools` in `config.configurable` (tools built like `create --tools`), keeping the rest of the saved config. `--instructions ""` now sets empty instructions instead of being ignored.
+- New test `tests/test_deploy_keeps_settings.py` (HTTP mocked): deploy keeps unmanaged keys and metadata, managed keys overwrite, the SDK merge, and the script writing the real keys.
+
 ## [0.3.8] - 2026-12-18
 
 ### Fixed

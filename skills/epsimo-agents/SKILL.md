@@ -29,7 +29,7 @@ Some commands change or delete data on the Epsimo AI Agents platform, run code t
 |--------|-----------------|
 | Delete a project (`client.projects.delete(project_id, confirm=True)`, `DELETE /projects/{id}?confirm=true`) | Deletes the project **and all its assistants, threads and files**. It cannot be undone. |
 | Delete an assistant, thread or file (`client.assistants.delete`, `client.threads.delete`, `client.files.delete`) | Deletes that item and, for a thread, its messages and Virtual Database state. It cannot be undone. |
-| `epsimo deploy` | Creates the assistants listed in `epsimo.yaml` in the project it names, and overwrites the instructions and tools of existing assistants with the same name (and their model when `epsimo.yaml` sets `model:`). |
+| `epsimo deploy` | Creates the assistants listed in `epsimo.yaml` in the project it names. On existing assistants with the same name it overwrites only the fields their entry sets (`model`, `instructions`, `tools`, the whole list); the other settings, such as access mode, public link, metadata and tools when `tools:` is left out, stay as saved. |
 | `epsimo init` | Creates a new project on the platform and writes `epsimo.yaml` (asks before overwriting one). |
 | `epsimo exec "<code>"` / `epsimo exec --file <path>` | Sends the code (or the whole file) to a backend assistant, which may run it on the platform. Never send secrets or files the user did not name. |
 | `epsimo credits buy --pack/--threads/--plan`, `python3 scripts/credits.py buy --pack/--threads/--plan`, `client.credits.checkout` | Creates a Stripe checkout session. Nothing is charged until the user pays at the URL. Give the URL to the user; never open or complete the checkout yourself. `epsimo credits buy` without an option only lists what is on sale. |
@@ -265,7 +265,7 @@ Threads Used: 45/100
 | `epsimo projects --json` | List projects in JSON format. Project tokens are masked from epsimo-cli 0.3.6; 0.3.5 and earlier print them in full, so do not use `--json` with those versions. |
 | `epsimo create <name>` | Scaffold a full Next.js application with Epsimo AI Agents (local files only) |
 | `epsimo init` | Create a project on the platform and link the local directory to it |
-| `epsimo deploy` | Sync your `epsimo.yaml` configuration to the platform: creates or overwrites assistants (confirm first, see [Safety rules](#safety-rules)) |
+| `epsimo deploy` | Sync your `epsimo.yaml` configuration to the platform: creates assistants, and on existing ones overwrites the `model`, `instructions` and `tools` that `epsimo.yaml` sets, keeping every other setting (confirm first, see [Safety rules](#safety-rules)) |
 
 **Example:**
 ```bash
@@ -494,6 +494,8 @@ client.projects.delete(project_id="proj_abc123", confirm=True)
 New assistants are **private** in the SDK (`public=False`), the CLI (`epsimo deploy`, `chat`, `search`, the TUI wizard) and `scripts/assistant.py`. A public assistant can be used by anyone who has its link or id. Make one public only when the user asks for a public assistant, after telling them that and getting a yes: pass `public=True` to `client.assistants.create(...)`, or `--public` to `python3 scripts/assistant.py create`. Updates keep the assistant's current setting.
 
 **Model:** the default is GPT-6.1 Terra; each model has its own price per thread. The SDK (`client.assistants.create(model=...)`), `epsimo deploy` (`model:` in `epsimo.yaml`), the TUI wizard and `scripts/assistant.py --model` send the model label the user picked, in any case (`claude sonnet 5.5` is sent as `Claude Sonnet 5.5`). The valid labels are the ones in the model picker of Epsimo AI Agents; `client.models.list()` returns them. Any other name (a retired label, a provider id, a typo) stops with an error that lists the valid labels, before anything is created or changed. When an assistant in `epsimo.yaml` has no `model:`, `epsimo deploy` creates it with GPT-6.1 Terra and leaves the model of an existing assistant as it is (for example one the user changed in the app); `scripts/assistant.py update` without `--model` also keeps it.
+
+**Updates keep what they do not change.** The platform stores the whole configuration it receives on an update, so `epsimo deploy`, `client.assistants.update(...)` and `scripts/assistant.py update` read the saved assistant first and replace only what was asked; access mode, public link and its credit limit, tools added in the app, the public flag and the metadata stay. `epsimo deploy` manages these fields of an assistant's `epsimo.yaml` entry, each only when the entry sets it: `name`, `model` (`type==agent/agent_type`), `instructions` (`type==agent/system_message`) and `tools` (`type==agent/tools`, the whole list, so leave `tools:` out to keep tools added in the app). `scripts/assistant.py update --instructions` and `--tools` write the same keys (`--tools` with no names clears the list). `client.assistants.update(..., merge=False)` replaces the whole configuration.
 
 ```python
 # List assistants in a project
