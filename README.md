@@ -264,10 +264,13 @@ See [docs/getting-started.md](docs/getting-started.md) for a detailed walkthroug
 
 | Command | Description |
 |---------|-------------|
-| `epsimo credits balance` | Check thread usage and remaining balance |
-| `epsimo credits buy --quantity 1000` | Generate a Stripe checkout URL |
+| `epsimo credits balance` | Thread usage, remaining balance, plan and pack threads (`GET /billing/status`) |
+| `epsimo credits buy` | List the thread packs, the custom range with its volume tiers and the monthly plans on sale, with their prices (`GET /billing/catalog`) |
+| `epsimo credits buy --pack pack_50` | Generate a Stripe checkout URL for a thread pack |
+| `epsimo credits buy --threads 300` | Generate a Stripe checkout URL for a custom number of threads (within the listed range) |
+| `epsimo credits buy --plan pro` | Generate a Stripe checkout URL for a monthly plan (one plan per account) |
 
-**Pricing:** <500 threads: €0.10/ea · 500–999: €0.09/ea · 1000+: €0.08/ea
+**Pricing:** prices, pack sizes, plans and the custom range come from the API (`GET /billing/catalog`) and are shown as returned, VAT included; run `epsimo credits buy` to see them. Nothing is charged until you pay on the Stripe page. To change or cancel a plan, use Manage subscription in Settings (https://chat2.epsimoagents.com/settings). `--quantity N` still works but is deprecated: a pack's size buys that pack, another number in range buys that many threads.
 
 ---
 

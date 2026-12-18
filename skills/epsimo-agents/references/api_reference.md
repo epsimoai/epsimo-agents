@@ -655,7 +655,10 @@ Health-check a tool to verify it's working.
 | `client.files.upload(pid, aid, path)` | POST | `/assistants/{aid}/files` |
 | `client.files.delete(pid, aid, fid)` | DELETE | `/assistants/{aid}/files/{fid}` |
 | `client.credits.get_balance()` | GET | `/auth/thread-info` |
-| `client.credits.create_checkout_session(qty)` | POST | `/checkout/create-checkout-session` |
+| `client.credits.status()` | GET | `/billing/status` |
+| `client.credits.catalog()` | GET | `/billing/catalog` (public) |
+| `client.credits.checkout(pack=... \| threads=N \| plan=...)` | POST | `/billing/checkout` |
+| `client.credits.create_checkout_session(qty)` (deprecated) | GET, POST | `/billing/catalog`, then `/billing/checkout` |
 
 ---
 

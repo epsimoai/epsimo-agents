@@ -3,6 +3,8 @@ import json
 import sys
 import os
 
+from .billing import ChoiceError, catalog_lines, choose, format_threads, price_text
+
 # ANSI colors
 CYAN = "\033[36m"
 GREEN = "\033[32m"
@@ -285,49 +287,65 @@ class TUI:
             total = bal.get("thread_max", 0)
             print(f"  {BOLD}Current:{RESET} {used}/{total}  {BOLD}Remaining:{RESET} {GREEN}{total - used}{RESET}\n")
 
-        # Pricing tiers
-        print(f"  {BOLD}Pricing:{RESET}")
-        print(f"  {DIM}< 500 threads:    €0.10/thread{RESET}")
-        print(f"  {DIM}500-999 threads:  €0.09/thread{RESET}")
-        print(f"  {DIM}1000+ threads:    €0.08/thread{RESET}")
+        # What is on sale, with the prices from GET /billing/catalog
+        sp = Spinner("Loading prices...", "loading").start()
+        try:
+            catalog = self.client.credits.catalog()
+            sp.stop(f"{GREEN}✓ Done{RESET}")
+        except Exception as e:
+            sp.stop(f"{RED}✗ Could not load what is on sale: {e}{RESET}")
+            self._pause()
+            return
+        lines = catalog_lines(catalog)
+        if not lines:
+            print(f"  {DIM}Nothing is on sale right now.{RESET}")
+            self._pause()
+            return
+        for line in lines:
+            print(f"  {line}")
 
-        # Quick picks
-        print(f"\n  {BOLD}Quick picks:{RESET}")
-        picks = [
-            (100,  "€10.00"),
-            (500,  "€45.00"),
-            (1000, "€80.00"),
-            (5000, "€400.00"),
-        ]
-        for i, (qty, price) in enumerate(picks, 1):
-            print(f"  {YELLOW}{i}{RESET}) {qty} threads — {price}")
-        print(f"  {YELLOW}5{RESET}) Custom amount")
+        # Numbered picks: the packs, a custom amount, the plans
+        picks = [{"pack": p["id"]} for p in catalog.get("packs") or []]
+        custom_pick = None
+        if catalog.get("custom"):
+            picks.append("custom")
+            custom_pick = len(picks)
+        picks += [{"plan": p["id"]} for p in catalog.get("plans") or []]
+        print(f"\n  {BOLD}Choose:{RESET}")
+        for i, pick in enumerate(picks, 1):
+            if pick == "custom":
+                low = format_threads(catalog["custom"]["min_threads"])
+                high = format_threads(catalog["custom"]["max_threads"])
+                text = f"Custom amount ({low} to {high} threads)"
+            else:
+                choice = choose(catalog, **pick)
+                text = f"{choice['label']}, {price_text(choice)}"
+            print(f"  {YELLOW}{i}{RESET}) {text}")
         print()
 
-        c = self._prompt("Choice [1-5]")
-        quantity = None
-        if c in ("1", "2", "3", "4"):
-            quantity = picks[int(c) - 1][0]
-        elif c == "5":
-            amt = self._prompt("Number of threads")
-            if amt.isdigit() and int(amt) > 0:
-                quantity = int(amt)
-
-        if not quantity:
+        c = self._prompt(f"Choice [1-{len(picks)}]")
+        if not (c.isdigit() and 1 <= int(c) <= len(picks)):
             print(f"  {DIM}Cancelled.{RESET}")
             self._pause()
             return
+        pick = picks[int(c) - 1]
+        try:
+            if int(c) == custom_pick:
+                amt = self._prompt("Number of threads")
+                if not amt.isdigit():
+                    print(f"  {DIM}Cancelled.{RESET}")
+                    self._pause()
+                    return
+                pick = {"threads": int(amt)}
+            choice = choose(catalog, **pick)
+        except ChoiceError as e:
+            print(f"  {RED}✗ {e}{RESET}")
+            self._pause()
+            return
 
-        # Calculate estimated cost
-        if quantity >= 1000:
-            cost = quantity * 0.08
-        elif quantity >= 500:
-            cost = quantity * 0.09
-        else:
-            cost = quantity * 0.10
-
-        print(f"\n  {BOLD}Purchase:{RESET} {quantity} threads")
-        print(f"  {BOLD}Estimated:{RESET} €{cost:.2f}")
+        vat = " (VAT included)" if catalog.get("tax_inclusive") else ""
+        print(f"\n  {BOLD}Purchase:{RESET} {choice['label']}")
+        print(f"  {BOLD}Price:{RESET}    {price_text(choice)}{vat}")
         try:
             confirm = input(f"\n  {GREEN}>{RESET} Proceed to checkout? (y/n): ").strip().lower()
         except (EOFError, KeyboardInterrupt):
@@ -339,7 +357,7 @@ class TUI:
 
         sp = Spinner("Creating checkout session...", "connecting").start()
         try:
-            result = self.client.credits.create_checkout_session(quantity)
+            result = self.client.credits.checkout(**pick)
             url = result.get("url", "") if isinstance(result, dict) else ""
             if url:
                 sp.stop(f"{GREEN}✓ Checkout ready{RESET}")
@@ -348,7 +366,11 @@ class TUI:
             else:
                 sp.stop(f"{RED}✗ No checkout URL returned{RESET}")
         except Exception as e:
-            sp.stop(f"{RED}✗ Failed: {e}{RESET}")
+            if getattr(getattr(e, "response", None), "status_code", None) == 409:
+                sp.stop(f"{RED}✗ This account already has a plan. Change or cancel it with "
+                        f"Manage subscription in Settings: https://chat2.epsimoagents.com/settings{RESET}")
+            else:
+                sp.stop(f"{RED}✗ Failed: {e}{RESET}")
         self._pause()
 
     def show_projects(self):

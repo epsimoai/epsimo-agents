@@ -262,14 +262,22 @@ Output:
 Threads Used:      5
 Total Allowance:   100
 Threads Remaining: 95
+Pack Threads Left: 95
 ======================
 ```
 
-Need more threads?
+With a monthly plan, the balance also shows the plan and the plan threads left this month.
+
+Need more threads? List what is on sale (thread packs, a custom number of threads with volume tiers, monthly plans), with the prices from the API, then start a checkout for one of them:
 
 ```bash
-epsimo credits buy --quantity 500
+epsimo credits buy                  # list the packs, the custom range and the plans
+epsimo credits buy --pack pack_50   # a thread pack
+epsimo credits buy --threads 300    # a custom number of threads, within the listed range
+epsimo credits buy --plan pro       # a monthly plan (one per account)
 ```
+
+Each prints a Stripe checkout URL. Nothing is charged until you pay on that page; the threads appear in your balance once Stripe confirms the payment. An account has at most one plan: to change or cancel it, use Manage subscription in Settings (https://chat2.epsimoagents.com/settings).
 
 ---
 

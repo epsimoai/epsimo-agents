@@ -337,10 +337,15 @@ class SkillTester:
             "Authorization": f"Bearer {self.access_token}",
             "Content-Type": "application/json"
         }
-        payload = {"quantity": 100, "total_amount": 10.0}
-        
         try:
-            resp = requests.post(f"{API_BASE_URL}/checkout/create-checkout-session", json=payload, headers=headers)
+            # A checkout for the catalog's first pack; nothing is charged unless someone pays.
+            catalog = requests.get(f"{API_BASE_URL}/billing/catalog").json()
+            packs = catalog.get("packs") or []
+            if not packs:
+                print_fail("No thread packs in GET /billing/catalog")
+                return
+            payload = {"kind": "pack", "item_id": packs[0]["id"]}
+            resp = requests.post(f"{API_BASE_URL}/billing/checkout", json=payload, headers=headers)
             if resp.ok:
                 url = resp.json().get("url")
                 if url:
