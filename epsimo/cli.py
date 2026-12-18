@@ -342,7 +342,7 @@ def cmd_init(args):
         "assistants": [
             {
                 "name": "default-assistant",
-                "model": "gpt-4o",
+                "model": "GPT-6.1 Terra",
                 "instructions": "You are a helpful AI assistant created via the Epsimo AI Agents CLI.",
                 "tools": [
                     {"type": "retrieval"}

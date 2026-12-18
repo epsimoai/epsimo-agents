@@ -336,7 +336,7 @@ project = client.projects.create(name="My Project", description="...")
 assistant = client.assistants.create(
     project_id="proj_abc",
     name="Support Agent",
-    model="gpt-4o",
+    model="GPT-6.1 Terra",  # not sent yet in 0.3.7: the assistant runs the default, GPT-6.1 Terra
     instructions="You are a helpful support agent.",
     tools=[{"type": "search_tavily"}]
 )
@@ -456,7 +456,7 @@ Reusable tool schemas in `epsimo/tools/library.yaml`:
 ```yaml
 assistants:
   - name: "Research Assistant"
-    model: "gpt-4o"
+    model: "GPT-6.1 Terra"
     instructions: "You help with research tasks."
     tools:
       - type: search_tavily

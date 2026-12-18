@@ -4,6 +4,16 @@ All notable changes to the Epsimo AI Agents CLI are documented here.
 
 ---
 
+## [Unreleased]
+
+### Changed
+- `references/api_reference.md` no longer types prices. Its custom thread pricing table (<500 €0.10, 500–999 €0.09, 1000+ €0.08) was not what backend2 sells. The Credits & Billing section now says to read packs, plans, the custom range, its volume tiers and every price from `GET /billing/catalog`, and documents that route (public; response shape with `plans`, `packs`, `custom {min_threads, max_threads, tiers}`, `tax_inclusive`, amounts in the currency's smallest unit), `GET /billing/status` and `POST /billing/checkout` (request bodies, `{id, url}`, 400/409/502/503). `POST /checkout/create-checkout-session` is marked legacy.
+- Docs, README, SKILL.md, the example `epsimo.yaml`, the scaffold's `epsimo.yaml.tmpl` and the `epsimo.yaml` written by `epsimo init` use the current default model, GPT-6.1 Terra, instead of the retired `gpt-4o`. `docs/configuration.md` "Available Models" says to use a label from the model picker of Epsimo AI Agents and that retired labels run their replacement.
+- The docs say that in 0.3.7 the SDK (`client.assistants.create`), `epsimo deploy` and the TUI wizard do not send `model` to the API, so their assistants run GPT-6.1 Terra, and SKILL.md says not to pass `--model` to `scripts/assistant.py create` (it sends the name in capitals, which the API does not recognise).
+- New test `tests/test_docs_models_prices.py`: the docs (README, CONTRIBUTING, `docs/`, the skill's Markdown, `epsimo.yaml`, the scaffold's Markdown and YAML templates) name no retired model (gpt-4o, GPT-4.1, GPT-5.x, Claude 3.x, Llama, Mixtral, Gemini, Grok 2/4, ...) except on a line that says "retired", type no price (€, $, £ or EUR amounts), and the API reference documents the catalog routes.
+
+---
+
 ## [0.3.7] - 2026-12-18
 
 ### Changed

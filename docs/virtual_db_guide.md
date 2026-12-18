@@ -23,7 +23,7 @@ The Virtual Database is Epsimo AI Agents' built-in persistent storage layer. Ins
 ```
 ┌──────────────┐     update_database()     ┌──────────────────┐
 │  Assistant    │ ──────────────────────►   │  Thread State     │
-│  (GPT-4o)    │                           │  (Virtual DB)     │
+│  (any model) │                           │  (Virtual DB)     │
 └──────────────┘                           └──────┬───────────┘
                                                   │
                               ┌────────────────────┼────────────────────┐
@@ -48,7 +48,7 @@ Add the `update_database` tool to your assistant in `epsimo.yaml`:
 ```yaml
 assistants:
   - name: "Support Agent"
-    model: "gpt-4o"
+    model: "GPT-6.1 Terra"
     instructions: |
       You are a helpful support agent. Save user preferences
       and session data using the update_database tool.
@@ -73,7 +73,7 @@ Or use the pre-built `database_sync` tool from the tool library:
 ```yaml
 assistants:
   - name: "Support Agent"
-    model: "gpt-4o"
+    model: "GPT-6.1 Terra"
     instructions: "You are a helpful support agent."
     tools:
       - type: function

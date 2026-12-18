@@ -2,7 +2,7 @@ project_id: 1bea3f7c-1436-4b1a-a27a-4d460b064b60
 name: CMO Marketing Hub
 assistants:
   - name: "Strategic CMO"
-    model: "gpt-4o"
+    model: "GPT-6.1 Terra"
     instructions: |
       You are a world-class Chief Marketing Officer (CMO). 
       Your goal is to provide strategic guidance on brand growth, marketing analytics, customer acquisition, and campaign optimization.
@@ -12,7 +12,7 @@ assistants:
       - type: retrieval
 
   - name: "Expert-Comptable Agent"
-    model: "gpt-4o"
+    model: "GPT-6.1 Terra"
     instructions: |
       You are an elite, highly specialized French Expert-Comptable (Certified Public Accountant) and Bookkeeper.
       Your expertise encompasses the French General Accounting Plan (PCG), deep knowledge of VAT (TVA) mechanisms, corporate tax optimization, bank reconciliations, and strict compliance with URSSAF and DGFIP regulations.
