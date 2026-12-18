@@ -47,12 +47,27 @@ A thread is created when you click **Start a conversation**; each new thread use
 The assistant must be in the project your sign-in uses (an email sign-in uses your project named
 "main").
 
+## Threads and buying more
+
+`components/epsimo/BuyCredits/` has two components you can add to the page:
+
+- `CreditsDisplay`: the threads left on the signed-in account (`GET /billing/status`). It shows
+  nothing when the balance cannot be read, for example with a project API key (`epsimopk_...`).
+- `BuyCreditsModal`: lists what Epsimo AI Agents sells (`GET /billing/catalog`: thread packs, a
+  custom number of threads and monthly plans) with the prices from Stripe, then sends the buyer to
+  the Stripe Checkout page (`POST /billing/checkout`). After paying, Stripe returns to Settings in
+  Epsimo AI Agents, and the threads are added once Stripe confirms the payment.
+
+Pack sizes and prices are never written in the app: change them in Epsimo AI Agents (Stripe), and
+the modal shows the new ones.
+
 ## What is where
 
 - `app/page.tsx`: the page (sign-in, start a conversation, chat, Virtual Database).
 - `components/epsimo/`: Epsimo AI components (ThreadChat, DatabasePanel, AuthModal, BuyCredits).
 - `components/ui/`: Button, Input and Modal used by those components.
-- `lib/api-client.ts`: calls the API (`api.get`, `api.post`, `api.stream` for `/runs/stream`).
+- `lib/api-client.ts`: calls the API (`api.get`, `api.post`, `api.stream` for `/runs/stream`,
+  and `billing.catalog`, `billing.status`, `billing.checkout`).
 - `epsimo.yaml`: assistants for `epsimo deploy`.
 - `.env.example`: the settings above; copy it to `.env.local` to change them.
 
