@@ -1,6 +1,6 @@
 {
     "name": "epsimo-cli",
-    "version": "0.3.7",
+    "version": "0.3.8",
     "description": "Epsimo AI Agents CLI - TUI dashboard, smart CLI, AI agents, projects, threads, Virtual Database, and deployments from the terminal.",
     "bin": {
         "epsimo": "bin/epsimo.js"
