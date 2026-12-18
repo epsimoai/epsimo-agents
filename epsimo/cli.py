@@ -416,41 +416,38 @@ def cmd_deploy(args):
             if not name: continue
             
             model = models.get(name)
-            instructions = asst_cfg.get("instructions", "")
-            tools = asst_cfg.get("tools", [])
             
             if name in asst_map:
                 asst_id = asst_map[name]["assistant_id"]
                 print(f"🔄 Updating assistant: {name} ({asst_id})...")
-                # Prepare payload using the same logic as create
+                # backend2 replaces the whole config on PUT. Send only what epsimo.yaml sets
+                # (DEPLOY_MANAGED_KEYS in epsimo/resources/assistants.py); update() merges it into
+                # the saved assistant, so settings made in the app (access mode, public token and
+                # credit limit, tools when epsimo.yaml has no `tools:`, metadata...) stay.
+                saved = client.assistants.get(project_id, asst_id) or asst_map[name]
                 payload = client.assistants._prepare_payload(
                     name=name,
                     model=model,
-                    instructions=instructions,
-                    tools=tools,
-                    public=asst_map[name].get("public", False)
+                    instructions=asst_cfg.get("instructions"),
+                    tools=asst_cfg.get("tools"),
                 )
                 if model is None:
-                    # The API replaces the whole config: send the saved model back.
-                    existing = asst_map[name]
-                    if "config" not in existing:
-                        existing = client.assistants.get(project_id, asst_id) or {}
-                    stored = stored_model(existing)
+                    stored = stored_model(saved)
                     kept = model_to_keep(stored)
                     if kept != stored:
                         had = f"it had {stored!r}" if str(stored or "").strip() else "it had no model saved"
                         print(f"   Model: {kept} ({had}, which runs {DEFAULT_MODEL} "
                               f"but is billed as a model with no price)")
-                    payload["config"]["configurable"][AGENT_TYPE_KEY] = kept
-                client.assistants.update(project_id, asst_id, payload)
+                        payload["config"]["configurable"][AGENT_TYPE_KEY] = kept
+                client.assistants.update(project_id, asst_id, payload, saved=saved)
             else:
                 print(f"✨ Creating assistant: {name}...")
                 client.assistants.create(
                     project_id=project_id,
                     name=name,
                     model=model or DEFAULT_MODEL,
-                    instructions=instructions,
-                    tools=tools
+                    instructions=asst_cfg.get("instructions") or "",
+                    tools=asst_cfg.get("tools") or []
                 )
         
         print("✅ Deployment complete!")

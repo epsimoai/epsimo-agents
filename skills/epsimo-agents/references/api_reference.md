@@ -347,7 +347,7 @@ Get assistant details.
 
 ### PUT /assistants/{assistant_id}
 
-Update an assistant's configuration. The API stores the `config` it is given as it is: send back every setting to keep, including `type==agent/agent_type` (left out, the assistant runs the default model).
+Update an assistant's configuration. The API stores the `config` it is given as it is: send back every setting to keep, including `type==agent/agent_type` (left out, the assistant runs the default model). Read it with `GET /assistants/{assistant_id}` and change only what you mean to: the instructions are `type==agent/system_message` and the tools `type==agent/tools` in `config.configurable` (top-level `config.system_prompt` or `config.tools` are not read). A `metadata` field is stored as `config.metadata`; leave it out to keep the one inside `config`. `client.assistants.update()`, `epsimo deploy` and `scripts/assistant.py update` do this merge for you.
 
 ### DELETE /assistants/{assistant_id}
 
