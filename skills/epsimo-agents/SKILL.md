@@ -12,7 +12,7 @@ metadata:
 # Epsimo AI Agent Framework
 
 > [!NOTE]
-> This is a **Beta Release** (epsimo-cli 0.3.6). Features and APIs may evolve based on feedback.
+> This is a **Beta Release** (epsimo-cli 0.3.7). Features and APIs may evolve based on feedback.
 
 The Epsimo AI Agent Framework allows you to build sophisticated AI-powered applications with agents, persistent threads, and a "Virtual Database" state layer. It provides a unified **CLI** (with TUI dashboard and smart commands), a **Python SDK**, and a **React UI Kit**.
 
@@ -141,15 +141,15 @@ Your AI app is now live with persistent conversations, Virtual Database state, a
 Needs Node.js 14 or later and Python 3.8 or later.
 
 ```bash
-npm install -g epsimo-cli@0.3.6
-epsimo --version   # epsimo 0.3.6
+npm install -g epsimo-cli@0.3.7
+epsimo --version   # epsimo 0.3.7
 ```
 
 Pin the version, and upgrade on purpose after reading the [changelog](https://github.com/epsimoai/epsimo-agents/blob/main/CHANGELOG.md). The npm package runs the bundled Python code. npm does not install the Python packages it needs: if `requests` or `pyyaml` is missing, install them with `python3 -m pip install "requests>=2.28.0" "pyyaml>=6.0"` (Windows: `py -3 -m pip install "requests>=2.28.0" "pyyaml>=6.0"`).
 
-epsimo-cli 0.3.6 starts Python as `python3`. On Windows, `python3` is usually the Microsoft Store stub, and `epsimo` then prints "Python was not found" and stops. On Windows, use the installer script below until a later npm release, which tries `py -3`, `python` and `python3` in turn (and `EPSIMO_PYTHON` when set).
+Since epsimo-cli 0.3.7 the npm wrapper tries `py -3`, `python` and `python3` in turn on Windows (and `EPSIMO_PYTHON` when set); 0.3.6 and earlier start `python3` only, which on Windows is usually the Microsoft Store stub ("Python was not found").
 
-Version 0.3.4 and later of the npm package default to `https://backend2.epsimoagents.com` and write `~/.epsimo_token` with mode 600. Version 0.3.3 and earlier default to the former API host and write `~/.epsimo_token` readable by other users: install 0.3.6 as above, or set `EPSIMO_API_URL=https://backend2.epsimoagents.com` and run `chmod 600 ~/.epsimo_token` after logging in.
+Version 0.3.4 and later of the npm package default to `https://backend2.epsimoagents.com` and write `~/.epsimo_token` with mode 600. Version 0.3.3 and earlier default to the former API host and write `~/.epsimo_token` readable by other users: install 0.3.7 as above, or set `EPSIMO_API_URL=https://backend2.epsimoagents.com` and run `chmod 600 ~/.epsimo_token` after logging in.
 
 ### Installer scripts
 
@@ -158,17 +158,17 @@ The repository also has `install.sh` (macOS and Linux) and `install.ps1` (Window
 macOS and Linux:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.6/install.sh
+curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.7/install.sh
 less install.sh
-EPSIMO_VERSION=v0.3.6 bash install.sh
+EPSIMO_VERSION=v0.3.7 bash install.sh
 ```
 
 Windows (PowerShell):
 
 ```powershell
-Invoke-WebRequest -UseBasicParsing -OutFile install.ps1 https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.6/install.ps1
+Invoke-WebRequest -UseBasicParsing -OutFile install.ps1 https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.7/install.ps1
 notepad install.ps1
-$env:EPSIMO_VERSION = "v0.3.6"; powershell -ExecutionPolicy Bypass -File .\install.ps1
+$env:EPSIMO_VERSION = "v0.3.7"; powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 The installer clones that release tag into `~/.epsimo/repo` (Windows: `%USERPROFILE%\.epsimo\repo`), installs it in the virtual environment `~/.epsimo/venv` (Windows: `%USERPROFILE%\.epsimo\venv`) and puts `epsimo` on the PATH. `requests` is installed only in that virtual environment (see [Running the helper scripts](#running-the-helper-scripts)).
@@ -180,7 +180,7 @@ The Python package is not published on PyPI; install it from a release tag of th
 ```bash
 git clone https://github.com/epsimoai/epsimo-agents.git
 cd epsimo-agents
-git checkout v0.3.6   # a release tag, not main
+git checkout v0.3.7   # a release tag, not main
 pip install .
 ```
 
@@ -1022,7 +1022,7 @@ Client Tools
 
 ---
 
-**Version:** 0.3.6  
+**Version:** 0.3.7  
 **License:** MIT  
 **Author:** Epsimo AI
 
