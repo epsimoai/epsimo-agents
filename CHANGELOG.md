@@ -4,7 +4,7 @@ All notable changes to the Epsimo AI Agents CLI are documented here.
 
 ---
 
-## [Unreleased]
+## [0.3.8] - 2026-12-18
 
 ### Fixed
 - Billing double charge for assistants created by the SDK (`client.assistants.create`), `epsimo deploy` and the TUI wizard: they sent `"type==agent/agent_type": "agent"`, so backend2 ran its default model, GPT-6.1 Terra, but billed each thread under the label "agent", which has no price (1 credit instead of GPT-6.1 Terra's price). They now send the model label backend2 uses (default `GPT-6.1 Terra`). `scripts/assistant.py create --model` sent the name in capitals, which backend2 does not recognise either; it now sends the label as backend2 spells it, and `update --model` sets `type==agent/agent_type` instead of an unused top-level `config.model`.

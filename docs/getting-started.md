@@ -21,7 +21,7 @@ Choose one method:
 Needs Node.js and Python 3.8+.
 
 ```bash
-npm install -g epsimo-cli@0.3.7
+npm install -g epsimo-cli@0.3.8
 ```
 
 npm does not install the Python packages. If `epsimo` reports that `requests` or `pyyaml` is missing, run `python3 -m pip install "requests>=2.28.0" "pyyaml>=6.0"` (Windows: `py -3 -m pip install ...`).
@@ -35,17 +35,17 @@ The installer needs git and Python 3.8+. Download it from the release tag, read 
 macOS / Linux:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.7/install.sh
+curl -fsSLO https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.8/install.sh
 less install.sh
-EPSIMO_VERSION=v0.3.7 bash install.sh
+EPSIMO_VERSION=v0.3.8 bash install.sh
 ```
 
 Windows (PowerShell):
 
 ```powershell
-Invoke-WebRequest -UseBasicParsing -OutFile install.ps1 https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.7/install.ps1
+Invoke-WebRequest -UseBasicParsing -OutFile install.ps1 https://raw.githubusercontent.com/epsimoai/epsimo-agents/v0.3.8/install.ps1
 notepad install.ps1
-$env:EPSIMO_VERSION = "v0.3.7"; powershell -ExecutionPolicy Bypass -File .\install.ps1
+$env:EPSIMO_VERSION = "v0.3.8"; powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 The installer clones the release tag into `~/.epsimo/repo`, installs it in the virtual environment `~/.epsimo/venv` and puts `epsimo` on the PATH.
@@ -55,7 +55,7 @@ The installer clones the release tag into `~/.epsimo/repo`, installs it in the v
 ```bash
 git clone https://github.com/epsimoai/epsimo-agents.git
 cd epsimo-agents
-git checkout v0.3.7
+git checkout v0.3.8
 pip install .
 ```
 
@@ -63,7 +63,7 @@ Verify the installation:
 
 ```bash
 epsimo --version
-# epsimo 0.3.7
+# epsimo 0.3.8
 ```
 
 ---
