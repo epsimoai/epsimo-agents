@@ -537,9 +537,11 @@ Delete a file. **Response (204):** No content
 
 ## Credits & Billing
 
+**Prices:** read the thread packs, the monthly plans, the custom range, its volume tiers and every price from `GET /billing/catalog` each time you need them. They are set in Stripe and can change, so this reference shows no prices; never quote a price from memory. `epsimo credits buy` (or `scripts/credits.py buy`) lists the catalog.
+
 ### GET /auth/thread-info
 
-Get current thread balance (same endpoint as user info).
+Get current thread balance (same endpoint as user info). Project-restricted `epsimopk_` keys may call it.
 
 **Response (200):**
 ```json
@@ -550,31 +552,81 @@ Get current thread balance (same endpoint as user info).
 }
 ```
 
-### POST /checkout/create-checkout-session
+### GET /billing/catalog
 
-Create a Stripe checkout session for purchasing threads. Call it only when the user asks to buy; nothing is charged until the user pays at the returned URL.
+What is on sale, with the current prices. Public: no `Authorization` header needed.
 
-**Request:**
+Amounts are integers in the currency's smallest unit (cents for `eur`); show them as returned, divided by 100 for EUR, never converted. Prices include VAT when `tax_inclusive` is `true`. A custom purchase costs every thread at the `unit_amount` of the highest tier whose `min_threads` is not above the number of threads bought. `custom` is `null` when custom amounts are not on sale, and an item whose Stripe price is not set up is left out.
+
+**Response shape (200)** (the values below are types, not prices):
 ```json
 {
-  "quantity": 1000
+  "plans": [
+    {"id": "string", "name": "string", "description": "string", "threads_per_month": "integer",
+     "interval": "month", "amount": "integer (smallest currency unit)", "currency": "string, e.g. eur"}
+  ],
+  "packs": [
+    {"id": "string", "name": "string", "description": "string", "threads": "integer",
+     "amount": "integer (smallest currency unit)", "currency": "string"}
+  ],
+  "custom": {
+    "min_threads": "integer",
+    "max_threads": "integer",
+    "tiers": [
+      {"min_threads": "integer", "unit_amount": "integer (per thread, smallest currency unit)", "currency": "string"}
+    ]
+  },
+  "tax_inclusive": true
 }
 ```
+
+### GET /billing/status
+
+The caller's balances, plan and recent purchases. Needs a normal credential; project-restricted `epsimopk_` keys get 403 (use `GET /auth/thread-info`).
 
 **Response (200):**
 ```json
 {
-  "url": "https://example.com/checkout/session_...",
-  "session_id": "cs_..."
+  "thread_counter": 45,
+  "thread_max": 100,
+  "plan_allowance": 0,
+  "plan_used": 0,
+  "plan_remaining": 0,
+  "pack_balance": 55,
+  "subscription": null,
+  "has_billing_account": false,
+  "purchases": []
 }
 ```
 
-**Pricing:**
-| Quantity | Price per Thread |
-|----------|-----------------|
-| < 500 | €0.10 |
-| 500–999 | €0.09 |
-| 1000+ | €0.08 |
+Threads left = `thread_max - thread_counter`. When the account has a plan, `subscription` is `{plan_id, plan_name, threads_per_month, status, cancel_at_period_end, current_period_end, entitled}`. Each purchase has `pack_id`, `credits`, `amount_total`, `currency`, `refunded_amount`, `refunded_credits` and `created_at`.
+
+### POST /billing/checkout
+
+Create a Stripe Checkout for ONE item of the catalog. Call it only when the user asks to buy; nothing is charged until the user pays at the returned URL.
+
+**Request** (one of):
+```json
+{"kind": "pack", "item_id": "<a pack id from the catalog>"}
+{"kind": "pack", "item_id": "custom", "threads": 300}
+{"kind": "plan", "item_id": "<a plan id from the catalog>"}
+```
+
+`threads` must be within the catalog's `custom.min_threads` and `custom.max_threads`. Optional `return_url`: where Stripe sends the buyer back; only https origins on the API's allow list are used, anything else returns to Settings in Epsimo AI Agents (https://chat2.epsimoagents.com/settings).
+
+**Response (200):**
+```json
+{
+  "id": "cs_...",
+  "url": "https://checkout.stripe.com/c/pay/cs_..."
+}
+```
+
+**Errors:** 400 unknown plan or pack, or a number of threads out of range; 409 the account already has a plan (change or cancel it with Manage subscription in Settings); 502 Stripe error; 503 billing not configured.
+
+### POST /checkout/create-checkout-session (legacy)
+
+Older route that takes `{"quantity": N}` and sells only a pack of exactly that size. The CLI, the SDK and the scripts use `POST /billing/checkout` since 0.3.7; use that instead.
 
 ---
 

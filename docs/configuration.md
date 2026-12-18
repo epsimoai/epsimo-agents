@@ -28,7 +28,7 @@ name: "My AI App"
 # Required: List of assistant configurations
 assistants:
   - name: "Assistant Name"          # Required: unique name within project
-    model: "gpt-4o"                 # Optional: model to use (default: gpt-4o)
+    model: "GPT-6.1 Terra"          # Optional: model label (default: GPT-6.1 Terra), see Available Models
     instructions: |                 # Optional: system prompt
       You are a helpful assistant.
     tools:                          # Optional: list of tools
@@ -61,7 +61,7 @@ assistants:
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
 | `name` | string | Yes | — | Unique name within the project. Used to match during `epsimo deploy` |
-| `model` | string | No | `gpt-4o` | LLM model identifier |
+| `model` | string | No | `GPT-6.1 Terra` | Model label, as shown in the model picker of Epsimo AI Agents (see [Available Models](#available-models)) |
 | `instructions` | string | No | `""` | System prompt / instructions for the assistant |
 | `tools` | list | No | `[]` | Tools available to the assistant |
 
@@ -115,7 +115,7 @@ project_id: proj_abc123
 name: Simple Bot
 assistants:
   - name: default-assistant
-    model: gpt-4o
+    model: GPT-6.1 Terra
     instructions: You are a helpful assistant.
 ```
 
@@ -126,7 +126,7 @@ project_id: proj_abc123
 name: Customer Support Hub
 assistants:
   - name: "Support Agent"
-    model: "gpt-4o"
+    model: "GPT-6.1 Terra"
     instructions: |
       You are a customer support agent. Help users with their questions.
       Save important user information using the update_database tool.
@@ -143,7 +143,7 @@ assistants:
           required: ["key", "value"]
 
   - name: "Research Assistant"
-    model: "gpt-4o"
+    model: "GPT-6.1 Terra"
     instructions: |
       You help with research tasks. Search the web for information
       and save findings to the database.
@@ -167,7 +167,7 @@ project_id: proj_abc123
 name: Research Hub
 assistants:
   - name: "Deep Researcher"
-    model: "gpt-4o"
+    model: "GPT-6.1 Terra"
     instructions: |
       You are a research assistant. Use Tavily for detailed searches
       and DuckDuckGo for quick lookups.
@@ -199,12 +199,11 @@ Assistants that exist on the platform but are not in `epsimo.yaml` are **not del
 
 ## Available Models
 
-The `model` field accepts any model supported by the Epsimo AI Agents platform. Common options:
+The `model` field takes a model label as shown in the model picker of Epsimo AI Agents (https://chat2.epsimoagents.com). The default is **GPT-6.1 Terra**; otherwise use the model you choose there. Each model has its own price per thread.
 
-| Model | Description |
-|-------|-------------|
-| `gpt-4o` | GPT-4o (recommended default) |
-| `gpt-4o-mini` | Smaller, faster, cheaper GPT-4o variant |
+Retired labels such as `gpt-4o` or `GPT 4o` still work: the platform runs their current replacement (GPT-6.1 Terra for GPT-4o).
+
+> **Note (0.3.7):** `epsimo deploy`, `client.assistants.create()` and the `epsimo tui` wizard do not send `model` to the API yet, so the assistants they create or update run the default model, GPT-6.1 Terra. To use another model, change it in the assistant's settings in Epsimo AI Agents; a later `epsimo deploy` of that assistant sets it back to the default.
 
 ---
 

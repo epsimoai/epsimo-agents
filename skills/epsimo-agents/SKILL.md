@@ -493,6 +493,8 @@ client.projects.delete(project_id="proj_abc123", confirm=True)
 
 New assistants are **private** in the SDK (`public=False`), the CLI (`epsimo deploy`, `chat`, `search`, the TUI wizard) and `scripts/assistant.py`. A public assistant can be used by anyone who has its link or id. Make one public only when the user asks for a public assistant, after telling them that and getting a yes: pass `public=True` to `client.assistants.create(...)`, or `--public` to `python3 scripts/assistant.py create`. Updates keep the assistant's current setting.
 
+**Model:** the default is GPT-6.1 Terra; each model has its own price per thread. In 0.3.7 the SDK, `epsimo deploy` and the TUI wizard do not send `model` to the API, so the assistants they create or update run GPT-6.1 Terra whatever `model` says. To use another model, the user changes it in the assistant's settings in Epsimo AI Agents (a later `epsimo deploy` of that assistant sets it back). Do not pass `--model` to `scripts/assistant.py create`: it sends the name in capitals, which the API does not recognise, so the assistant runs GPT-6.1 Terra but may be billed at the default price for a model with no price set (1 credit a thread).
+
 ```python
 # List assistants in a project
 assistants = client.assistants.list(project_id="proj_abc123")
@@ -501,7 +503,7 @@ assistants = client.assistants.list(project_id="proj_abc123")
 assistant = client.assistants.create(
     project_id="proj_abc123",
     name="Support Agent",
-    model="gpt-4o",
+    model="GPT-6.1 Terra",  # not sent yet in 0.3.7: the assistant runs the default, GPT-6.1 Terra
     instructions="You are a helpful customer support agent.",
     tools=[
         {"type": "search_tavily", "max_results": 5},
@@ -752,7 +754,7 @@ Found in `epsimo/tools/library.yaml`, this collection provides reusable JSON sch
 ```yaml
 assistants:
   - name: "Research Assistant"
-    model: "gpt-4o"
+    model: "GPT-6.1 Terra"
     instructions: "You help with research tasks and save findings to the database."
     tools:
       - type: search_tavily

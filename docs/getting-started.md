@@ -129,7 +129,7 @@ project_id: proj_abc123
 name: My AI App
 assistants:
   - name: default-assistant
-    model: gpt-4o
+    model: GPT-6.1 Terra
     instructions: You are a helpful AI assistant created via the Epsimo AI Agents CLI.
     tools:
       - type: retrieval
@@ -212,7 +212,7 @@ Edit `epsimo.yaml`:
 ```yaml
 assistants:
   - name: default-assistant
-    model: gpt-4o
+    model: GPT-6.1 Terra
     instructions: |
       You are a helpful assistant. Save important user information
       using the update_database tool.
